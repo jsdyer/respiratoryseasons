@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Build a browser tool using Python's standard library; no network required."""
+from fractions import Fraction
+from urllib.parse import urlencode
 from html import escape
 import json
 from pathlib import Path
@@ -17,7 +19,7 @@ SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 def metadata(root=ROOT):
     tool = json.loads((root / "tool.json").read_text(encoding="utf-8"))
     required = {"id", "title", "description", "category", "tags", "icon", "url", "source", "hosting", "access", "data_info"}
-    if not isinstance(tool, dict) or set(tool) != required:
+    if not isinstance(tool, dict) or not required.issubset(tool):
         raise ValueError("tool.json has missing or unknown fields")
     for key in required - {"tags", "data_info"}:
         if not isinstance(tool[key], str) or not tool[key].strip():
@@ -42,97 +44,127 @@ def metadata(root=ROOT):
     return tool
 
 
-def read_common_pages(root):
-    directory = root / "common-pages"
-    path = directory / "manifest.json"
-    if not path.exists():
-        return []
-    if directory.is_symlink() or path.is_symlink():
-        raise ValueError("Common-use definitions must not be symlinks")
-    entries = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(entries, list):
-        raise ValueError("Expected a list of common-use pages")
-    seen = set()
-    for entry in entries:
-        if not isinstance(entry, dict) or set(entry) != {"slug", "title", "description"}:
-            raise ValueError("Each common-use page needs a slug, title and description")
-        if not all(isinstance(v, str) and v.strip() for v in entry.values()):
-            raise ValueError("Empty or invalid common-use page field")
-        slug = entry["slug"]
-        if not SLUG.fullmatch(slug) or slug in seen:
-            raise ValueError("Common-use slugs must be safe, unique directory names")
-        seen.add(slug)
-    return entries
+def percentage(pair):
+    if not pair or pair[0] is None or not pair[1]:
+        return None
+    return Fraction(pair[0], pair[1])
 
 
-def render_page(page, tool, asset_prefix):
-    page = page.replace("{{ASSET_PREFIX}}", asset_prefix)
-    for token, key in {"TITLE": "title", "DESCRIPTION": "description", "TOOL_ID": "id", "SOURCE_URL": "source"}.items():
-        placeholder = "{{" + token + "}}"
-        if placeholder not in page:
-            raise ValueError(f"Missing template placeholder: {placeholder}")
-        page = page.replace(placeholder, escape(tool[key], quote=True))
-    slug = tool["id"]
-    on_coolcode = (
-        slug != "coolcode-tool-template"
-        and tool["source"].rstrip("/") == f"https://github.com/jsdyer/{slug}"
-    )
-    site_markup = {
-        "{{COMMITMENTS}}": ('<p data-coolcode-commitments><small>No CoolCode account · No ads · '
-                            '<a href="/about/#our-commitments">How CoolCode works</a></small></p>'),
-        "{{VISIT_COUNTER}}": '<script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script>',
-        "{{ISSUE_LINK}}": f'<a href="https://coolcode.ca/report/?tool={slug}" referrerpolicy="no-referrer">Report an issue</a>',
-    }
-    for placeholder, markup in site_markup.items():
-        if placeholder not in page:
-            raise ValueError(f"Missing template placeholder: {placeholder}")
-        page = page.replace(placeholder, markup if on_coolcode else "")
-    if re.search(r"\{\{[A-Z_]+\}\}", page):
-        raise ValueError("Unresolved template placeholder in web/index.html")
-    return add_search_metadata(page, tool)
+def weeks_for(season, area, virus):
+    stored = season["values"].get(area, {}).get(virus, [])
+    return [(week, day, stored[i] if i < len(stored) else None) for i, (week, day) in enumerate(season["weeks"])]
+
+
+def card(season, area, virus):
+    rows = weeks_for(season, area, virus)
+    valid = [(day, pair, percentage(pair)) for _, day, pair in rows if percentage(pair) is not None]
+    top = max((rate for _, _, rate in valid), default=None)
+    peaks = [(day, pair) for day, pair, rate in valid if rate == top]
+    body = '<p>No weeks have both a detection count and a positive test denominator.</p>'
+    if peaks:
+        body = f'<p class="rate">{float(top * 100):.2f}%</p>' + ''.join(
+            f'<p>Week ending <strong>{day}</strong><br>{pos:,} detections / {tests:,} tests</p>' for day, (pos, tests) in peaks)
+    return (f'<article><h3>{season["label"]} season</h3>{body}'
+            f'<p><small>{len(valid)} of {len(rows)} weeks with a percentage</small></p></article>')
+
+
+def measurement(pair):
+    rate = percentage(pair)
+    if pair is None:
+        return "No report"
+    pos, tests = pair
+    counts = f'{format(pos, ",") if pos is not None else "—"} / {format(tests, ",") if tests is not None else "—"}'
+    return (f'{float(rate*100):.2f}%' if rate is not None else 'Unavailable') + f' ({counts})'
+
+
+def result(seasons, area, virus, label):
+    lookups = [{w:(day, pair) for w, day, pair in weeks_for(s, area, virus)} for s in seasons]
+    all_weeks = sorted(set().union(*(x.keys() for x in lookups)), key=lambda w: (w < 35, w))
+    def cell(lookup, w):
+        if w not in lookup:
+            return '<td>No such week</td>'
+        day, pair = lookup[w]
+        return f'<td>{day}<br>{measurement(pair)}</td>'
+    rows = ''.join(f'<tr><th scope="row">{w}</th>' + ''.join(cell(x, w) for x in lookups) + '</tr>' for w in all_weeks)
+    cols = ''.join(f'<th scope="col">{s["label"]}</th>' for s in seasons)
+    return (f'<section id="results" aria-labelledby="result-heading"><h2 id="result-heading">{escape(label)} peak test positivity in {escape(area)}</h2>'
+            + '<div class="cards">' + ''.join(card(s, area, virus) for s in seasons) + '</div>'
+            + '<details><summary>Compare all weekly results</summary><div class="weeks"><table><caption>Week-ending dates and percent positive (detections / tests)</caption>'
+            + f'<thead><tr><th scope="col">Week</th>{cols}</tr></thead><tbody>{rows}</tbody></table></div></details></section>')
 
 
 def build(root=ROOT):
     tool = metadata(root)
+    data = json.loads((root / "web/data/index.json").read_text())
+    config = json.loads((root / "config.json").read_text())
+    seasons = data["seasons"][:2]
+    if len(seasons) < 2:
+        raise ValueError("Comparisons need two completed seasons")
+    template = (root / "web/index.html").read_text()
+    pages = config["pages"]
+    slugs = [p[0] for p in pages]
+    if len(set(slugs)) != len(slugs) or not all(SLUG.fullmatch(s) for s in slugs):
+        raise ValueError("Duplicate or unsafe result slug")
+    def title(area, virus):
+        return f'When did {data["viruses"][virus]} peak in {area}?'
+    def options(entries, selected):
+        return ''.join(f'<option value="{escape(k)}"'+(' selected' if k == selected else '')+f'>{escape(v)}</option>' for k, v in entries)
+    countries = list(zip(data["areas"], data["areas"]))
+    labels = [(s["label"], s["label"]) for s in data["seasons"]]
+    def controls(area, virus):
+        fields = [('Area', 'area', countries, area), ('Virus', 'virus', data["viruses"].items(), virus),
+                  ('Season', 'season', labels, seasons[0]["label"]), ('Compare with', 'compare', labels, seasons[1]["label"])]
+        return ('<form id="filters" hidden aria-label="Comparison filters">' + ''.join(
+            f'<label>{name}<select name="{field}" aria-label="{name}">{options(entries, default)}</select></label>' for name,field,entries,default in fields)
+            + '</form><p id="status" role="status"></p><noscript>The national example and all linked season summaries are available below.</noscript>')
+    routes = [("", config["default"]["area"], config["default"]["virus"], True)] + [(f"results/{slug}/", area, virus, False) for slug,area,virus in pages]
+    dataset = {"@type":"Dataset", "@id":"https://open.canada.ca/data/en/dataset/5469834f-a096-4cca-a2fd-a121cf905804", "name":"Respiratory Virus Detection Surveillance System",
+               "description":"Weekly aggregate laboratory tests and positive detections from Canadian respiratory virus surveillance.",
+               "creator":{"@type":"Organization","name":"Public Health Agency of Canada"}, "license":"https://open.canada.ca/en/open-government-licence-canada"}
     output = root / "dist"
-    if output.is_symlink():
-        raise ValueError("dist must not be a symlink")
-    web = root / "web"
-    if web.is_symlink() or any(p.is_symlink() for p in web.rglob("*")):
-        raise ValueError("web/ must not contain symlinks")
-    with tempfile.TemporaryDirectory(prefix="coolcode-tool-") as temporary:
-        stage = Path(temporary) / "site"
-        shutil.copytree(web, stage)
-        index = stage / "index.html"
-        page = index.read_text(encoding="utf-8")
-        common = read_common_pages(root)
-        links = ' · '.join(f'<a href="./{entry["slug"]}/">{escape(entry["title"])}</a>' for entry in common)
-        marker = "<!-- common-use-links -->"
-        if common and marker not in page:
-            raise ValueError("Add the common-use-links marker to the main page")
-        page = page.replace(marker, f'<nav aria-label="Common uses">{links}</nav>' if common else "")
-        index.write_text(render_page(page, tool, "./"), encoding="utf-8")
-        for entry in common:
-            directory = stage / entry["slug"]
-            if directory.exists():
-                raise ValueError(f"Common-use route collides with web content: {entry['slug']}")
-            directory.mkdir()
-            definition = root / "common-pages" / (entry["slug"] + ".html")
-            if definition.is_symlink():
-                raise ValueError("Common-use HTML must not be a symlink")
-            preset = dict(tool, title=entry["title"], description=entry["description"],
-                          url=f'{tool["url"]}{entry["slug"]}/')
-            body = render_page(definition.read_text(encoding="utf-8"), preset, "../")
-            (directory / "index.html").write_text(body, encoding="utf-8")
+    if output.is_symlink() or any(p.is_symlink() for p in (root / "web").rglob("*")):
+        raise ValueError("Unexpected symlink")
+    with tempfile.TemporaryDirectory() as temp:
+        stage = Path(temp) / "site"
+        shutil.copytree(root / "web", stage)
+        for path, area, virus, home in routes:
+            prefix = "./" if home else "../../"
+            heading = tool["title"] if home else title(area,virus)
+            description = tool["description"] if home else f'Compare {data["viruses"][virus]} laboratory test positivity in {area} for {seasons[0]["label"]} and {seasons[1]["label"]}, including peak dates, tests and detections.'
+            presets = ''.join(f'<li><a href="{prefix}results/{slug}/">{escape(title(a,v))}</a></li>' for slug,a,v in pages if path != f"results/{slug}/")
+            additions = {"SEARCH_TITLE": "When did flu and RSV peak in Canada?" if home else escape(heading), "TITLE":escape(heading), "DESCRIPTION":escape(description),
+                         "TOOL_ID":tool["id"],"SOURCE_URL":tool["source"],"ASSET_PREFIX":prefix,
+                         "INTERACTIVE":'<script type="module" src="./app.mjs"></script>' if home else '',
+                         "VISIT_COUNTER":'<script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script>',
+                         "COMMITMENTS":'<p data-coolcode-commitments><small>No CoolCode account · No ads · <a href="/about/#our-commitments">How CoolCode works</a></small></p>',
+                         "ISSUE_LINK":'<a href="https://coolcode.ca/report/?tool=respiratoryseasons">Report an issue</a>',
+                         "CONTROLS": controls(area,virus) if home else f'<p><a href="{prefix}?{escape(urlencode(dict(area=area,virus=virus)))}">Change area, virus or season</a></p>',
+                         "RESULT":result(seasons,area,virus,data["viruses"][virus]),"PAGES":f'<section><h2>Season comparisons</h2><ul>{presets}</ul><a href="{prefix}results/">Browse all season summaries</a></section>',
+                         "RELEASES":' · '.join(f'<a href="{s["report"]}">{s["label"]} final report ({s["released"]})</a>' for s in data["seasons"]) + ' · <a href="'+prefix+'data/index.json">Download these aggregates (JSON)</a>'}
+            page = re.sub(r"\{\{([A-Z_]+)\}\}", lambda m:additions[m[1]], template)
+            target = stage / path / "index.html"
+            target.parent.mkdir(parents=True,exist_ok=True)
+            target.write_text(add_search_metadata(page,dict(tool,title=heading,description=description,url=tool["url"]+path),
+                                                  category="ReferenceApplication",datasets=[dataset] if home else []))
+        directory_title = tool["result_directory"]["title"]
+        index_cards = ''.join(f'<section><h2><a href="{slug}/">{escape(title(area,virus))}</a></h2>'
+                              + card(seasons[0], area, virus) + '</section>' for slug, area, virus in pages)
+        directory = stage / "results" / "index.html"
+        directory_values = dict(additions, TITLE=escape(directory_title), SEARCH_TITLE=escape(directory_title),
+                                DESCRIPTION="Browse the dates, test counts and weekly percentages behind Canadian influenza and RSV peaks.",
+                                ASSET_PREFIX="../", INTERACTIVE="", RESULT=index_cards, CONTROLS="", PAGES="",
+                                RELEASES=additions["RELEASES"].replace("../../data/", "../data/"))
+        html = re.sub(r"\{\{([A-Z_]+)\}\}", lambda m:directory_values[m[1]], template)
+        directory.write_text(add_search_metadata(html,dict(tool,title=directory_title,url=tool["url"]+"results/"),category="ReferenceApplication"))
+        routes.append(("results/", None, None, False))
+        locations = [f'<url><loc>https://coolcode.ca{tool["url"]}{p}</loc></url>' for p, _, _, _ in routes]
+        (stage / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+'\n'.join(locations)+'\n</urlset>\n')
         (stage / ".nojekyll").touch()
         if output.exists():
             shutil.rmtree(output)
         shutil.copytree(stage, output)
-    print(f'Built dist/ for {tool["id"]}')
+    print(f'Built {len(routes)} canonical pages for {tool["id"]}')
 
 
 if __name__ == "__main__":
-    try:
-        build()
-    except (OSError, ValueError) as exc:
-        raise SystemExit(f"Build failed: {exc}")
+    build()

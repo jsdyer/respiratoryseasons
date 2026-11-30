@@ -1,116 +1,87 @@
+import csv
+from datetime import timedelta
+from io import StringIO
 import json
 from pathlib import Path
-import re
 import shutil
 import sys
 import tempfile
 import unittest
+from xml.etree import ElementTree as ET
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from build import ROOT, build, metadata
+from build import ROOT, build, card, measurement, percentage
+from refresh import first_week_end, parse_season, releases
 
 
 class BuildTests(unittest.TestCase):
-    def setUp(self):
-        self.temporary = tempfile.TemporaryDirectory()
-        self.addCleanup(self.temporary.cleanup)
-        self.root = Path(self.temporary.name)
-        shutil.copytree(ROOT / "web", self.root / "web")
-        shutil.copyfile(ROOT / "tool.json", self.root / "tool.json")
-        shutil.copyfile(ROOT / "README.md", self.root / "README.md")
+    def test_new_result_is_indexable_before_javascript(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            shutil.copytree(ROOT / "web", root / "web")
+            for name in ("tool.json", "README.md", "config.json"):
+                shutil.copy(ROOT / name, root / name)
+            config = json.loads((root / "config.json").read_text())
+            config["pages"].append(["alberta-rsv-peaks", "Alberta", "rsv"])
+            (root / "config.json").write_text(json.dumps(config))
+            build(root)
+            xml = ET.parse(root / "dist/sitemap.xml")
+            pages = [n.text for n in xml.findall("./{*}url/{*}loc")]
+            self.assertEqual(len(pages), len(config["pages"]) + 2)
+            for url in pages:
+                relative = url.removeprefix("https://coolcode.ca/respiratoryseasons/")
+                html = (root / "dist" / relative / "index.html").read_text()
+                self.assertIn(f'rel="canonical" href="{url}"', html)
+                self.assertIn("detections / ", html)
+                self.assertNotIn("{{", html)
+            html = (root / "dist/results/alberta-rsv-peaks/index.html").read_text()
+            self.assertIn("When did RSV peak in Alberta?", html)
+            self.assertIn("area=Alberta&amp;virus=rsv", html)
 
-    def edit(self, **changes):
-        tool = json.loads((self.root / "tool.json").read_text())
-        tool.update(changes)
-        (self.root / "tool.json").write_text(json.dumps(tool))
+    def test_reported_national_peak(self):
+        capture = json.loads((ROOT / "web/data/index.json").read_text())
+        seasons = {s["label"]:s for s in capture["seasons"]}
+        peak = card(seasons["2025-26"],"Canada","flu")
+        self.assertIn("34.70%", peak)
+        self.assertIn("20,727 detections / 59,729 tests", peak)
+        self.assertIn("2025-12-27", peak)
+        self.assertEqual(len(seasons["2025-26"]["weeks"]), 53)
+        self.assertEqual(len(seasons["2024-25"]["weeks"]), 52)
 
-    def test_build_is_scoped_to_web_and_escapes_metadata(self):
-        (self.root / "private.txt").write_text("must not publish")
-        self.edit(title='<img src=x onerror="bad()">')
-        build(self.root)
-        page = (self.root / "dist/index.html").read_text()
-        self.assertIn('&lt;img', page)
-        self.assertNotIn('<img', page)
-        self.assertNotIn('{{', page)
-        self.assertIn('href="./style.css"', page)
-        self.assertFalse((self.root / "dist/private.txt").exists())
-        self.assertTrue((self.root / "dist/.nojekyll").exists())
-
-    def test_reporting_is_scoped_to_initialized_coolcode_tools(self):
-        for owner, slug, enabled in [
-            ("jsdyer", "coolcode-tool-template", False),
-            ("another-owner", "my-tool", False),
-            ("jsdyer", "my-tool", True),
-        ]:
-            with self.subTest(owner=owner, slug=slug):
-                self.edit(id=slug, url=f"/{slug}/", source=f"https://github.com/{owner}/{slug}")
-                build(self.root)
-                page = (self.root / "dist/index.html").read_text()
-                self.assertEqual('/assets/tool-metrics.js' in page, enabled)
-                self.assertEqual('data-coolcode-commitments' in page, enabled)
-                self.assertEqual('href="/about/#our-commitments"' in page, enabled)
-                self.assertEqual(f'https://coolcode.ca/report/?tool={slug}' in page, enabled)
-                self.assertNotIn("{{", page)
-
-    def test_common_pages_are_opt_in_and_preserve_root_search_title_and_stats(self):
-        self.edit(id="example", url="/example/", source="https://github.com/jsdyer/example")
-        build(self.root)
-        route = self.root / "dist/remove-duplicate-cities/index.html"
-        self.assertFalse(route.exists())
-        entry = self.root / "web/index.html"
-        entry.write_text(re.sub(r"<title>.*?</title>", "<title>Custom search title · CoolCode</title>",
-                                entry.read_text(), count=1, flags=re.S))
-        shutil.copytree(ROOT / "examples/common-pages", self.root / "common-pages")
-        build(self.root)
-        root = (self.root / "dist/index.html").read_text()
-        self.assertIn("<title>Custom search title · CoolCode</title>", root)
-        self.assertIn('href="./remove-duplicate-cities/"', root)
-        self.assertIn('rel="canonical" href="https://coolcode.ca/example/"', root)
-        page = route.read_text()
-        self.assertIn("<title>Remove duplicate cities from a list · CoolCode</title>", page)
-        self.assertIn('rel="canonical" href="https://coolcode.ca/example/remove-duplicate-cities/"', page)
-        self.assertIn('src="../app.mjs"', page)
-        self.assertIn('data-tool-id="example"', page)
-        self.assertEqual(page.count('data-coolcode-commitments'), 1)
-        self.assertIn('src="/assets/tool-metrics.js"', page)
-        self.assertIn("Vancouver\nHalifax\nCharlottetown</textarea>", page)
-
-    def test_rejects_invalid_common_page_paths_and_collisions(self):
-        directory = self.root / "common-pages"
-        directory.mkdir()
-        manifest = directory / "manifest.json"
-        for slug in ("../escape", "/absolute", "a/b", "x?name=1", ""):
-            with self.subTest(slug=slug):
-                manifest.write_text(json.dumps([{"slug": slug, "title": "T", "description": "D"}]))
-                with self.assertRaises(ValueError):
-                    build(self.root)
-        manifest.write_text('[{"slug":"data","title":"Data","description":"Some data"}]')
-        (self.root / "web/data").mkdir()
-        with self.assertRaisesRegex(ValueError, "collides"):
-            build(self.root)
-
-    def test_url_matches_tool_id(self):
-        self.edit(url="/different/")
-        with self.assertRaises(ValueError): metadata(self.root)
-
-    def test_requires_a_source_sentence_and_a_guide_note(self):
-        (self.root / "README.md").write_text("# A tool")
-        with self.assertRaisesRegex(ValueError, "README note"):
-            metadata(self.root)
-        self.edit(data_info={"mode": "local", "detail": ""})
-        with self.assertRaisesRegex(ValueError, "homepage card"):
-            metadata(self.root)
-
-    def test_browser_access_is_explicit(self):
-        self.edit(access="install")
-        with self.assertRaisesRegex(ValueError, "immediately usable"):
-            metadata(self.root)
-
-    def test_failed_build_keeps_existing_output(self):
-        build(self.root)
-        existing = (self.root / "dist/index.html").read_bytes()
-        self.edit(source="javascript:bad()")
-        with self.assertRaises(ValueError): build(self.root)
-        self.assertEqual((self.root / "dist/index.html").read_bytes(), existing)
+    def test_missing_counts_and_earlier_coverage(self):
+        for missing in [None, [None,3], [0,0], [2,None]]:
+            self.assertIsNone(percentage(missing))
+        self.assertEqual(percentage([0,3]),0)
+        self.assertIn("Unavailable",measurement([0,0]))
+        old = {"label":"2009-10","weeks":[[35,"2009-08-29"]],"values":{"Canada":{}}}
+        self.assertIn("0 of 1",card(old, "Canada","rsv"))
 
 
-if __name__ == "__main__": unittest.main()
+class SourceTests(unittest.TestCase):
+    def test_only_latest_final_report_per_season(self):
+        row = {"lang":"en","prod":"CRVSR","Surveillance_Week":"2025-34 (week ending August 23, 2025)","date":"2025-09-12"}
+        self.assertEqual(releases([row,dict(row,date="2025-09-13"),dict(row,lang="fr"),dict(row,prod="other")],2025),{2025:"2025-09-13"})
+        with self.assertRaises(ValueError):
+            releases([],2025)
+
+    def csv(self):
+        start = first_week_end(2024) + timedelta(weeks=34)
+        rows = []
+        for i in range(52):
+            rows.append([35+i if i < 18 else i-17, (start + timedelta(weeks=i)).isoformat(), "Canada", "0", "4"])
+        return rows
+
+    def parse(self, rows):
+        out = StringIO()
+        writer = csv.writer(out)
+        writer.writerow(["week","date","ReportingLaboratory","pos_flu","test_flu"])
+        writer.writerows(rows)
+        return parse_season(out.getvalue(), 2025,"2025-09-12",{"areas":["Canada"],"viruses":{"flu":"Influenza"}})
+
+    def test_aggregate_only_and_count_validation(self):
+        rows = self.csv()
+        source = self.parse(rows + [rows[0][:2] + ["Local lab","4","5"]])
+        self.assertEqual(source["values"]["Canada"]["flu"][0], [0,4])
+        for invalid in [rows[:-1], rows + [rows[0]], [rows[0][:3] + ["7","3"]] + rows[1:]]:
+            with self.assertRaises(ValueError):
+                self.parse(invalid)

@@ -1,16 +1,46 @@
 {
-  "id": "coolcode-tool-template",
-  "title": "CoolCode Tool Starter",
-  "description": "A browser-only example that trims lines and removes exact duplicates.",
-  "category": "security",
-  "tags": ["text", "lines", "duplicates"],
-  "icon": "scan-search",
-  "url": "/coolcode-tool-template/",
-  "source": "https://github.com/jsdyer/coolcode-tool-template",
+  "id": "respiratoryseasons",
+  "title": "Respiratory Seasons",
+  "description": "Compare weekly influenza and RSV test positivity across completed Canadian surveillance seasons, with the tests, detections and dates behind each peak.",
+  "category": "explorers",
+  "tags": [
+    "health",
+    "influenza",
+    "RSV",
+    "FluWatch",
+    "Canada"
+  ],
+  "icon": "activity",
+  "url": "/respiratoryseasons/",
+  "source": "https://github.com/jsdyer/respiratoryseasons",
   "hosting": "project",
   "access": "browser",
   "data_info": {
-    "mode": "local",
-    "detail": "The browser reads the text you paste and compares its lines."
+    "mode": "snapshot",
+    "detail": "PHAC FluWatch+ season-ending snapshots of influenza and RSV specimens tested and detected in Canada and each province and territory.",
+    "cadence": "Monthly",
+    "probes": [
+      {
+        "url": "https://coolcode.ca/respiratoryseasons/data/index.json",
+        "label": "Completed-season archives checked",
+        "path": [
+          "checked_at"
+        ],
+        "count_at": {
+          "path": [
+            "count"
+          ],
+          "unit": "surveillance weeks"
+        }
+      }
+    ]
+  },
+  "result_directory": {
+    "path": "results/",
+    "title": "Canadian influenza and RSV peak comparisons"
+  },
+  "dataset": {
+    "title": "Respiratory Virus Detection Surveillance System",
+    "section": "sources"
   }
 }

@@ -1,0 +1,12 @@
+{
+  "areas": ["Canada", "Alberta", "British Columbia", "Manitoba", "New Brunswick", "Newfoundland and Labrador", "Northwest Territories", "Nova Scotia", "Nunavut", "Ontario", "Prince Edward Island", "Quebec", "Saskatchewan", "Yukon"],
+  "viruses": {"flu": "Influenza", "rsv": "RSV"},
+  "first_end_year": 2025,
+  "default": {"area": "Canada", "virus": "flu"},
+  "pages": [
+    ["canada-influenza-peaks", "Canada", "flu"],
+    ["canada-rsv-peaks", "Canada", "rsv"],
+    ["british-columbia-influenza-peaks", "British Columbia", "flu"],
+    ["nova-scotia-rsv-peaks", "Nova Scotia", "rsv"]
+  ]
+}

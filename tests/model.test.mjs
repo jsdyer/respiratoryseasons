@@ -1,21 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanLines } from '../web/model.mjs';
-test('trims, removes blanks and preserves first-seen order', () => {
-  assert.deepEqual(cleanLines('  Halifax\nLangley\nHalifax\n\nVancouver  '), {
-    text: 'Halifax\nLangley\nVancouver', count: 3, removed: 1,
-  });
+import {readFileSync} from 'node:fs';
+import {weekly, summary, orderedWeeks} from '../web/model.mjs';
+
+const data = JSON.parse(readFileSync(new URL('../web/data/index.json',import.meta.url)));
+test('archive peak uses tests as denominator', () => {
+  const season = data.seasons.find(s => s.label === '2025-26');
+  const {peaks} = summary(weekly(season, 'Canada', 'flu'));
+  assert.equal(peaks[0].date, '2025-12-27');
+  assert.equal(peaks[0].tests, 59729);
 });
-test('supports Windows and old Mac line endings', () => {
-  assert.equal(cleanLines('a\r\nb\ra').text, 'a\nb');
+test('ignore unavailable counts, preserve true zero and equal peaks', () => {
+  const season = {weeks:[[51,'a'],[52,'b'],[53,'c'],[1,'d'],[2,'e'],[3,'f']],
+    values:{A:{v:[[0,4],[1,4],[2,8],[null,4],[0,0],null]}}};
+  const rows = weekly(season, 'A', 'v');
+  assert.equal(summary(rows).valid, 3);
+  assert.deepEqual(summary(rows).peaks.map(r => r.date), ['b','c']);
+  assert.equal(summary(weekly(season,'B','v')).valid, 0);
+  assert.deepEqual(orderedWeeks([rows]), [51,52,53,1,2,3]);
 });
-test('empty text and whitespace produce an empty result', () => {
-  assert.deepEqual(cleanLines(' \n\t'), { text: '', count: 0, removed: 0 });
-});
-test('preserves case and Unicode', () => {
-  assert.equal(cleanLines('Québec\nquébec\n東京\nQuébec').text, 'Québec\nquébec\n東京');
-});
-test('treats markup as ordinary text', () => {
-  assert.equal(cleanLines('<script>alert(1)</script>\n<script>alert(1)</script>').text, '<script>alert(1)</script>');
-});
-test('rejects non-text input', () => { assert.throws(() => cleanLines(null), TypeError); });
