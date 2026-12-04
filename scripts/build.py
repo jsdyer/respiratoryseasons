@@ -10,6 +10,7 @@ import shutil
 import tempfile
 from urllib.parse import urlsplit
 
+from calendar_view import calendar
 from search_metadata import add_search_metadata
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -103,7 +104,7 @@ def build(root=ROOT):
     template = (root / "web/index.html").read_text()
     pages = config["pages"]
     slugs = [p[0] for p in pages]
-    if len(set(slugs)) != len(slugs) or not all(SLUG.fullmatch(s) for s in slugs):
+    if "peak-calendar" in slugs or len(set(slugs)) != len(slugs) or not all(SLUG.fullmatch(s) for s in slugs):
         raise ValueError("Duplicate or unsafe result slug")
     def title(area, virus):
         return f'When did {data["viruses"][virus]} peak in {area}?'
@@ -112,11 +113,15 @@ def build(root=ROOT):
     countries = list(zip(data["areas"], data["areas"]))
     labels = [(s["label"], s["label"]) for s in data["seasons"]]
     def controls(area, virus):
-        fields = [('Area', 'area', countries, area), ('Virus', 'virus', data["viruses"].items(), virus),
-                  ('Season', 'season', labels, seasons[0]["label"]), ('Compare with', 'compare', labels, seasons[1]["label"])]
+        other_area = next((a for a,_ in countries if a != area), area)
+        other_virus = next((v for v in data["viruses"] if v != virus), virus)
+        fields = [('Compare', 'mode', [('season','Two seasons'), ('virus','Two viruses'), ('area','Two places')], 'season'),
+                  ('Area', 'area', countries, area), ('Virus', 'virus', data["viruses"].items(), virus),
+                  ('Season', 'season', labels, seasons[0]["label"]), ('Compare with', 'compare', labels, seasons[1]["label"]),
+                  ('Second area','otherArea', countries, other_area), ('Second virus','otherVirus',data["viruses"].items(),other_virus)]
         return ('<form id="filters" hidden aria-label="Comparison filters">' + ''.join(
             f'<label>{name}<select name="{field}" aria-label="{name}">{options(entries, default)}</select></label>' for name,field,entries,default in fields)
-            + '</form><p id="status" role="status"></p><noscript>The national example and all linked season summaries are available below.</noscript>')
+            + '</form><p id="status" role="status"></p><noscript>Read the saved weekly table below or open the peak calendar. Interactive comparisons require JavaScript.</noscript>')
     routes = [("", config["default"]["area"], config["default"]["virus"], True)] + [(f"results/{slug}/", area, virus, False) for slug,area,virus in pages]
     dataset = {"@type":"Dataset", "@id":"https://open.canada.ca/data/en/dataset/5469834f-a096-4cca-a2fd-a121cf905804", "name":"Respiratory Virus Detection Surveillance System",
                "description":"Weekly aggregate laboratory tests and positive detections from Canadian respiratory virus surveillance.",
@@ -132,13 +137,20 @@ def build(root=ROOT):
             heading = tool["title"] if home else title(area,virus)
             description = tool["description"] if home else f'Compare {data["viruses"][virus]} laboratory test positivity in {area} for {seasons[0]["label"]} and {seasons[1]["label"]}, including peak dates, tests and detections.'
             presets = ''.join(f'<li><a href="{prefix}results/{slug}/">{escape(title(a,v))}</a></li>' for slug,a,v in pages if path != f"results/{slug}/")
+            examples = [dict(mode="virus",area="Canada",virus="flu",otherVirus="rsv",season=s["label"]) for s in seasons]
+            starts = f'<nav class="starts" aria-label="Try a comparison"><a href="{prefix}results/peak-calendar/">Peak dates across Canada →</a>'
+            if 'Canada' in data["areas"]:
+                starts += ''.join(f'<a href="{prefix}?{escape(urlencode(item))}#results">Flu vs RSV · {escape(item["season"])}</a>' for item in examples)
+            if {"British Columbia","Nova Scotia"} <= set(data["areas"]):
+                starts += f'<a href="{prefix}?mode=area&amp;area=British+Columbia&amp;otherArea=Nova+Scotia&amp;virus=flu#results">BC vs Nova Scotia · flu</a>'
+            starts += '</nav>'
             additions = {"SEARCH_TITLE": "When did flu and RSV peak in Canada?" if home else escape(heading), "TITLE":escape(heading), "DESCRIPTION":escape(description),
                          "TOOL_ID":tool["id"],"SOURCE_URL":tool["source"],"ASSET_PREFIX":prefix,
-                         "INTERACTIVE":'<script type="module" src="./app.mjs"></script>' if home else '',
+                         "INTERACTIVE":'<script type="module" src="'+prefix+'app.mjs"></script>',
                          "VISIT_COUNTER":'<script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script>',
                          "COMMITMENTS":'<p data-coolcode-commitments><small>No CoolCode account · No ads · <a href="/about/#our-commitments">How CoolCode works</a></small></p>',
                          "ISSUE_LINK":'<a href="https://coolcode.ca/report/?tool=respiratoryseasons">Report an issue</a>',
-                         "CONTROLS": controls(area,virus) if home else f'<p><a href="{prefix}?{escape(urlencode(dict(area=area,virus=virus)))}">Change area, virus or season</a></p>',
+                         "CONTROLS": starts + controls(area,virus) + ('' if home else f'<p><a href="{prefix}?{escape(urlencode(dict(area=area,virus=virus)))}">Open in the national explorer</a></p>'),
                          "RESULT":result(seasons,area,virus,data["viruses"][virus]),"PAGES":f'<section><h2>Season comparisons</h2><ul>{presets}</ul><a href="{prefix}results/">Browse all season summaries</a></section>',
                          "RELEASES":' · '.join(f'<a href="{s["report"]}">{s["label"]} final report ({s["released"]})</a>' for s in data["seasons"]) + ' · <a href="'+prefix+'data/index.json">Download these aggregates (JSON)</a>'}
             page = re.sub(r"\{\{([A-Z_]+)\}\}", lambda m:additions[m[1]], template)
@@ -146,13 +158,28 @@ def build(root=ROOT):
             target.parent.mkdir(parents=True,exist_ok=True)
             target.write_text(add_search_metadata(page,dict(tool,title=heading,description=description,url=tool["url"]+path),
                                                   category="ReferenceApplication",datasets=[dataset] if home else []))
+        calendar_title = "When did flu and RSV peak across Canada?"
+        calendar_description = ("Compare the weeks of highest influenza and RSV test positivity in each province and territory. "
+                                "Choose a point to see the weekly results behind the peak.")
+        calendar_path = "results/peak-calendar/"
+        calendar_values = dict(additions, TITLE=calendar_title, SEARCH_TITLE=calendar_title,
+                               DESCRIPTION=calendar_description, ASSET_PREFIX="../../", INTERACTIVE="",
+                               RESULT=calendar(data, weeks_for, percentage), CONTROLS="",
+                               PAGES='<a href="../">Browse season summaries</a>',
+                               RELEASES=additions["RELEASES"].replace('href="./data/', 'href="../../data/'))
+        html = re.sub(r"\{\{([A-Z_]+)\}\}", lambda m:calendar_values[m[1]], template)
+        target = stage / calendar_path / "index.html"
+        target.parent.mkdir(parents=True,exist_ok=True)
+        target.write_text(add_search_metadata(html,dict(tool,title=calendar_title,description=calendar_description,
+                                                      url=tool["url"]+calendar_path),category="ReferenceApplication"))
+        routes.append((calendar_path, None, None, False))
         directory_title = tool["result_directory"]["title"]
         index_cards = ''.join(f'<section><h2><a href="{slug}/">{escape(title(area,virus))}</a></h2>'
                               + card(seasons[0], area, virus) + '</section>' for slug, area, virus in pages)
         directory = stage / "results" / "index.html"
         directory_values = dict(additions, TITLE=escape(directory_title), SEARCH_TITLE=escape(directory_title),
                                 DESCRIPTION="Browse the dates, test counts and weekly percentages behind Canadian influenza and RSV peaks.",
-                                ASSET_PREFIX="../", INTERACTIVE="", RESULT=index_cards, CONTROLS="", PAGES="",
+                                ASSET_PREFIX="../", INTERACTIVE="", RESULT=index_cards, CONTROLS='<p><a href="peak-calendar/">Compare peak dates across Canada</a></p>', PAGES="",
                                 RELEASES=additions["RELEASES"].replace("../../data/", "../data/"))
         html = re.sub(r"\{\{([A-Z_]+)\}\}", lambda m:directory_values[m[1]], template)
         directory.write_text(add_search_metadata(html,dict(tool,title=directory_title,url=tool["url"]+"results/"),category="ReferenceApplication"))

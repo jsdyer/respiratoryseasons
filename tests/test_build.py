@@ -27,7 +27,13 @@ class BuildTests(unittest.TestCase):
             build(root)
             xml = ET.parse(root / "dist/sitemap.xml")
             pages = [n.text for n in xml.findall("./{*}url/{*}loc")]
-            self.assertEqual(len(pages), len(config["pages"]) + 2)
+            self.assertEqual(len(pages), len(config["pages"]) + 3)
+            self.assertIn("https://coolcode.ca/respiratoryseasons/results/peak-calendar/",pages)
+            calendar = (root / "dist/results/peak-calendar/index.html").read_text()
+            self.assertIn('id="s2025-26"',calendar)
+            self.assertIn("2025-12-27 · 34.70%",calendar)
+            self.assertIn("mode=virus&amp;area=Canada",calendar)
+            self.assertIn("PHAC laboratory counts",calendar)
             for url in pages:
                 relative = url.removeprefix("https://coolcode.ca/respiratoryseasons/")
                 html = (root / "dist" / relative / "index.html").read_text()

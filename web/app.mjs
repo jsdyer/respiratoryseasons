@@ -1,4 +1,5 @@
-import {weekly, summary, orderedWeeks} from './model.mjs';
+import {comparisons, summary, orderedWeeks} from './model.mjs';
+import {chart, el} from './chart.mjs';
 
 const form = document.querySelector('#filters');
 const status = document.querySelector('#status');
@@ -6,17 +7,10 @@ const result = document.querySelector('#results');
 const count = new Intl.NumberFormat('en-CA');
 const number = value => value == null ? '—' : count.format(value);
 
-function el(tag, text, className) {
-  const node = document.createElement(tag);
-  if (text != null) node.textContent = text;
-  if (className) node.className = className;
-  return node;
-}
-
 function card(season, rows) {
   const {peaks, valid, total} = summary(rows);
   const box = el('article');
-  box.append(el('h3', season.label + ' season'));
+  box.append(el('h3', season.label + ' peak'));
   if (!peaks.length) {
     box.append(el('p', 'No weeks have both a detection count and a positive test denominator.'));
   } else {
@@ -46,6 +40,7 @@ function weeklyTable(seasons, series) {
   const lookups = series.map(rows => new Map(rows.map(row => [row.week, row])));
   for (const week of orderedWeeks(series)) {
     const line = body.insertRow();
+    line.id = 'week-'+week;
     const heading = el('th', week);
     heading.scope = 'row';
     line.append(heading);
@@ -65,21 +60,41 @@ function weeklyTable(seasons, series) {
   return table;
 }
 
-function render(data) {
-  const {area,virus,season,compare} = Object.fromEntries(new FormData(form));
-  const seasons = [...new Set([season,compare])].map(label => data.seasons.find(s => s.label === label));
-  const series = seasons.map(s => weekly(s, area, virus));
+let disconnect;
+function render(data, week) {
+  const values = Object.fromEntries(new FormData(form));
+  const {area,virus,season,mode} = values;
+  for (const [name,show] of [['compare','season'],['otherArea','area'],['otherVirus','virus']]) {
+    form.elements[name].closest('label').hidden = mode !== show;
+  }
+  const series = comparisons(data,values);
   const cards = el('div', null, 'cards');
-  seasons.forEach((s,i) => cards.append(card(s, series[i])));
+  series.forEach(s => cards.append(card(s,s.rows)));
   const weeklyDetails = el('details');
   weeklyDetails.open = result.querySelector('details')?.open || false;
   const wrap = el('div', null, 'weeks');
-  wrap.append(weeklyTable(seasons, series));
+  wrap.append(weeklyTable(series, series.map(s=>s.rows)));
   weeklyDetails.append(el('summary','Compare all weekly results'), wrap);
-  const heading = el('h2', data.viruses[virus] + ' peak test positivity in ' + area);
+  const heading = el('h2', mode==='virus' ? 'Weekly test positivity in '+area+' · '+season :
+    mode==='area' ? data.viruses[virus]+' by area · '+season : data.viruses[virus]+' peak test positivity in '+area);
   heading.id = 'result-heading';
-  result.replaceChildren(heading,cards,weeklyDetails);
-  status.textContent = seasons.length === 1 ? 'Showing one season. Select a different comparison season to see both.' : '';
+  disconnect?.();
+  const plot = chart(series,mode,week,selected=>save(selected));
+  disconnect = plot.disconnect;
+  result.replaceChildren(heading,plot.box,weeklyDetails,el('h2','Peak weeks and reporting coverage'),cards);
+  status.textContent = series.length===1 ? 'Both selections are the same. Change one to add a second line.' : '';
+}
+
+function save(week) {
+  const url=new URL(location.href);
+  const values=Object.fromEntries(new FormData(form));
+  for (const [name,value] of Object.entries(values)) {
+    if (form.elements[name].closest('label').hidden) url.searchParams.delete(name);
+    else url.searchParams.set(name,value);
+  }
+  if (week!=null) url.searchParams.set('week',week);
+  else url.searchParams.delete('week');
+  history.replaceState(null,'',url);
 }
 
 async function start() {
@@ -91,12 +106,12 @@ async function start() {
     const value = url.searchParams.get(select.name);
     if ([...select.options].some(option => option.value === value)) select.value = value;
   }
-  render(data);
+  render(data,Number(url.searchParams.get('week'))||null);
   form.hidden = false;
+  if (url.hash==='#results') result.scrollIntoView();
   form.addEventListener('change', () => {
     render(data);
-    for (const [key,value] of new FormData(form)) url.searchParams.set(key,value);
-    history.replaceState(null,'',url);
+    save(null);
   });
 }
-start().catch(() => { status.textContent = 'The comparison controls could not load. The saved national results and season summaries are available below.'; });
+start().catch(() => { status.textContent = 'The comparison controls could not load. The saved results and season summaries are available below.'; });

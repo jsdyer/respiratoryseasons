@@ -19,3 +19,24 @@ test('ignore unavailable counts, preserve true zero and equal peaks', () => {
   assert.equal(summary(weekly(season,'B','v')).valid, 0);
   assert.deepEqual(orderedWeeks([rows]), [51,52,53,1,2,3]);
 });
+
+import {align, comparisons, segments, peakGap} from '../web/model.mjs';
+
+test('the order of national flu and RSV peaks changed between seasons',()=>{
+  const pick = season => comparisons(data,{mode:'virus',season,area:'Canada',virus:'flu',otherVirus:'rsv'});
+  assert.equal(peakGap(pick('2024-25')),-8);
+  assert.equal(peakGap(pick('2025-26')),7);
+  assert.equal(peakGap(pick('2025-26').map(s=>({...s,stats:{peaks:[]}}))),null);
+});
+test('area comparisons and identical selections',()=>{
+  const values={mode:'area',season:'2024-25',area:'British Columbia',virus:'flu',otherArea:'Nova Scotia'};
+  assert.equal(peakGap(comparisons(data,values)),3);
+  assert.equal(comparisons(data,{...values,otherArea:values.area}).length,1);
+});
+test('break lines across missing weeks and preserve zero and isolated observations',()=>{
+  assert.deepEqual(segments([0,null,1,2,undefined,0]),[[[0,0]],[[2,1],[3,2]],[[5,0]]]);
+  const rows=align(['2025-26','2024-25'].map(label=>weekly(data.seasons.find(s=>s.label===label),'Canada','flu')));
+  const extra=rows.find(w=>w.week===53);
+  assert.equal(extra.rows[1],undefined);
+  assert.ok(extra.rows[0].date);
+});

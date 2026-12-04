@@ -23,3 +23,41 @@ export function orderedWeeks(series) {
   const order = week => week < 35 ? week + 53 : week;
   return [...new Set(series.flatMap(rows => rows.map(row => row.week)))].sort((a,b) => order(a) - order(b));
 }
+
+// Keep a week without observations distinct from a reported zero.
+export function align(series) {
+  const maps = series.map(rows => new Map(rows.map(row => [row.week, row])));
+  return orderedWeeks(series).map(week => ({week, rows: maps.map(map => map.get(week))}));
+}
+
+export function comparisons(data, values) {
+  const {area, virus, season, mode, compare, otherArea, otherVirus} = values;
+  const first = {area, virus, season};
+  const second = {...first};
+  if (mode === 'area') second.area = otherArea;
+  else if (mode === 'virus') second.virus = otherVirus;
+  else second.season = compare;
+  const same = Object.keys(first).every(key => first[key] === second[key]);
+  return (same ? [first] : [first, second]).map(item => {
+    const edition = data.seasons.find(s => s.label === item.season);
+    const label = [item.area, data.viruses[item.virus], item.season].join(' · ');
+    const rows = weekly(edition, item.area, item.virus);
+    return {...item, virusName:data.viruses[item.virus], edition, label, rows, stats:summary(rows)};
+  });
+}
+
+export function segments(points) {
+  const lines = [];
+  points.forEach((point, i) => {
+    if (point == null) return;
+    if (points[i-1] == null) lines.push([]);
+    lines.at(-1).push([i, point]);
+  });
+  return lines;
+}
+
+export function peakGap(series) {
+  if (series.length !== 2 || series[0].season !== series[1].season ||
+      series.some(s => s.stats.peaks.length !== 1)) return null;
+  return (Date.parse(series[1].stats.peaks[0].date) - Date.parse(series[0].stats.peaks[0].date)) / 604800000;
+}

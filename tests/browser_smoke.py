@@ -31,7 +31,7 @@ def main():
                 browser = p.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH") or None)
                 base = f"http://127.0.0.1:{server.server_port}/example-tool/"
                 errors = []
-                for width, label in [(1280,"desktop"), (390,"mobile")]:
+                for width, label in [(1280,"desktop"), (320,"mobile")]:
                     page = browser.new_page(viewport={"width":width,"height":880})
                     page.on("pageerror",lambda e: errors.append(str(e)))
                     page.goto(base)
@@ -48,6 +48,32 @@ def main():
                     page.reload()
                     page.locator("form").wait_for()
                     assert page.get_by_label("Area",exact=True).input_value() == "Nova Scotia"
+                    page.goto(base+"?mode=virus&area=Canada&virus=flu&otherVirus=rsv&season=2025-26")
+                    page.wait_for_selector(".curve")
+                    assert "7 weeks before RSV" in page.locator(".plot").inner_text()
+                    assert page.locator(".curve polyline").count()==2
+                    page.locator(".legend button").last.click()
+                    assert "2026-02-14" in page.locator(".readings").inner_text()
+                    assert "week=" in page.url
+                    assert page.locator(".readings a").first.get_attribute("href").endswith(".csv")
+                    page.reload()
+                    page.wait_for_selector(".curve")
+                    assert "2026-02-14" in page.locator(".readings").inner_text()
+                    page.locator('input[type=range]').press("ArrowRight")
+                    assert "2026-02-21" in page.locator(".readings").inner_text()
+                    page.get_by_text("Find this week in the table").click()
+                    assert "2026-02-21" in page.locator("tr:focus").inner_text()
+                    page.locator(".starts a").first.click()
+                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                    page.locator("#s2025-26 .dates .rsv").first.click()
+                    page.wait_for_selector(".curve")
+                    assert "2026-02-14" in page.locator(".readings").inner_text()
+                    page.locator('select[name=mode]').select_option('area')
+                    page.locator('select[name=area]').select_option('British Columbia')
+                    page.locator('select[name=otherArea]').select_option('Nova Scotia')
+                    page.locator('select[name=season]').select_option('2024-25')
+                    assert "3 weeks before Nova Scotia" in page.locator(".plot").inner_text()
+                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                     page.close()
                 js_off = browser.new_page(java_script_enabled=False)
                 js_off.goto(base + "results/nova-scotia-rsv-peaks/")

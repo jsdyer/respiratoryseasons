@@ -1,14 +1,18 @@
 {
   "id": "respiratoryseasons",
   "title": "Respiratory Seasons",
-  "description": "Compare weekly influenza and RSV test positivity across completed Canadian surveillance seasons, with the tests, detections and dates behind each peak.",
+  "description": "Compare weekly flu and RSV test positivity across Canada. Follow two seasons, viruses or places on one chart, or see when each province and territory peaked.",
   "category": "explorers",
   "tags": [
     "health",
     "influenza",
     "RSV",
     "FluWatch",
-    "Canada"
+    "Canada",
+    "test positivity",
+    "peak weeks",
+    "surveillance",
+    "flu"
   ],
   "icon": "activity",
   "url": "/respiratoryseasons/",
@@ -42,5 +46,11 @@
   "dataset": {
     "title": "Respiratory Virus Detection Surveillance System",
     "section": "sources"
-  }
+  },
+  "use_cases": [
+    {
+      "path": "results/peak-calendar/",
+      "title": "Compare influenza and RSV peak weeks across Canada"
+    }
+  ]
 }
