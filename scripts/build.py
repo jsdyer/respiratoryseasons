@@ -65,7 +65,8 @@ def card(season, area, virus):
     if peaks:
         body = f'<p class="rate">{float(top * 100):.2f}%</p>' + ''.join(
             f'<p>Week ending <strong>{day}</strong><br>{pos:,} detections / {tests:,} tests</p>' for day, (pos, tests) in peaks)
-    return (f'<article><h3>{season["label"]} season</h3>{body}'
+    suffix = " highest so far · provisional" if season.get("partial") else " peak"
+    return (f'<article><h3>{season["label"]}{suffix}</h3>{body}'
             f'<p><small>{len(valid)} of {len(rows)} weeks with a percentage</small></p></article>')
 
 
@@ -81,14 +82,14 @@ def measurement(pair):
 def result(seasons, area, virus, label):
     lookups = [{w:(day, pair) for w, day, pair in weeks_for(s, area, virus)} for s in seasons]
     all_weeks = sorted(set().union(*(x.keys() for x in lookups)), key=lambda w: (w < 35, w))
-    def cell(lookup, w):
+    def cell(lookup, w, partial):
         if w not in lookup:
-            return '<td>No such week</td>'
+            return '<td>Outside this snapshot</td>' if partial else '<td>No such week</td>'
         day, pair = lookup[w]
         return f'<td>{day}<br>{measurement(pair)}</td>'
-    rows = ''.join(f'<tr><th scope="row">{w}</th>' + ''.join(cell(x, w) for x in lookups) + '</tr>' for w in all_weeks)
+    rows = ''.join(f'<tr><th scope="row">{w}</th>' + ''.join(cell(x, w, s.get("partial")) for x,s in zip(lookups,seasons)) + '</tr>' for w in all_weeks)
     cols = ''.join(f'<th scope="col">{s["label"]}</th>' for s in seasons)
-    return (f'<section id="results" aria-labelledby="result-heading"><h2 id="result-heading">{escape(label)} peak test positivity in {escape(area)}</h2>'
+    return (f'<section id="results" aria-labelledby="result-heading"><h2 id="result-heading">{escape(label)} test positivity in {escape(area)}</h2>'
             + '<div class="cards">' + ''.join(card(s, area, virus) for s in seasons) + '</div>'
             + '<details><summary>Compare all weekly results</summary><div class="weeks"><table><caption>Week-ending dates and percent positive (detections / tests)</caption>'
             + f'<thead><tr><th scope="col">Week</th>{cols}</tr></thead><tbody>{rows}</tbody></table></div></details></section>')
@@ -115,13 +116,14 @@ def build(root=ROOT):
     current = data.get("current")
     if current:
         labels.insert(0,(current["label"],current["label"]+" · provisional through "+current["weeks"][-1][1]))
+    initial = ([current] + seasons)[:2] if current else seasons
     def latest(prefix, area, virus):
         if not current:
             return ''
         week, day, pair = weeks_for(current, area, virus)[-1]
         query = urlencode(dict(area=area,virus=virus,season=current["label"],compare=seasons[0]["label"],week=week))
         return (f'<p class="recent"><strong>{escape(area)} · {escape(data["viruses"][virus])} · week ending {day}</strong><br>'
-                f'{measurement(pair)} · positive specimens / tests. Monthly snapshot, provisional. Checked {data["checked_at"][:10]}. '
+                f'{measurement(pair)} · positive specimens / tests. Weekly snapshot, provisional. Checked {data["checked_at"][:10]}. '
                 f'<a href="{prefix}?{escape(query)}#results">Compare this season with last season →</a></p>')
 
     def regional_snapshot():
@@ -156,7 +158,8 @@ def build(root=ROOT):
         other_virus = next((v for v in data["viruses"] if v != virus), virus)
         fields = [('Compare', 'mode', [('season','Two seasons'), ('virus','Two viruses'), ('area','Two places')], 'season'),
                   ('Area', 'area', countries, area), ('Virus', 'virus', data["viruses"].items(), virus),
-                  ('Season', 'season', labels, seasons[0]["label"]), ('Compare with', 'compare', labels, seasons[1]["label"]),
+                  ('Season', 'season', labels, initial[0]["label"]), ('Compare with', 'compare', labels, initial[1]["label"]),
+                  ('Time shown','period',[('full','Full seasons'),('matched','Through the latest week')],'full'),
                   ('Second area','otherArea', countries, other_area), ('Second virus','otherVirus',data["viruses"].items(),other_virus)]
         return ('<form id="filters" hidden aria-label="Comparison filters">' + ''.join(
             f'<label>{name}<select name="{field}" aria-label="{name}">{options(entries, default)}</select></label>' for name,field,entries,default in fields)
@@ -174,10 +177,13 @@ def build(root=ROOT):
         for path, area, virus, home in routes:
             prefix = "./" if home else "../../"
             heading = tool["title"] if home else title(area,virus)
-            description = tool["description"] if home else f'Compare {data["viruses"][virus]} laboratory test positivity in {area} for {seasons[0]["label"]} and {seasons[1]["label"]}, including peak dates, tests and detections.'
+            description = tool["description"] if home else f'Compare {data["viruses"][virus]} laboratory test positivity in {area} for {initial[0]["label"]} and {initial[1]["label"]}. Inspect weekly counts and peak dates. An ongoing season is provisional.'
             presets = directory_links(prefix,data['areas'] if home else [area])
             examples = [dict(mode="virus",area="Canada",virus="flu",otherVirus="rsv",season=s["label"]) for s in seasons]
             starts = f'<nav class="starts" aria-label="Try a comparison"><a href="{prefix}results/peak-calendar/">Peak dates across Canada →</a>'
+            if current and "sarscov2" in data["viruses"]:
+                link=urlencode(dict(area=area,virus="sarscov2",season=current["label"],compare=seasons[0]["label"],period="matched"))
+                starts += f'<a href="{prefix}?{escape(link)}#results">Latest COVID-19 · {escape(area)}</a>'
             if 'Canada' in data["areas"]:
                 starts += ''.join(f'<a href="{prefix}?{escape(urlencode(item))}#results">Flu vs RSV · {escape(item["season"])}</a>' for item in examples)
             if {"British Columbia","Nova Scotia"} <= set(data["areas"]):
@@ -187,12 +193,12 @@ def build(root=ROOT):
                 starts += latest(prefix, area, 'sarscov2' if home else virus)
             additions = {"SEARCH_TITLE": "When did flu, RSV and COVID-19 peak in Canada?" if home else escape(heading), "TITLE":escape(heading), "DESCRIPTION":escape(description),
                          "TOOL_ID":tool["id"],"SOURCE_URL":tool["source"],"ASSET_PREFIX":prefix,
-                         "INTERACTIVE":'<script type="module" src="'+prefix+'app.mjs"></script>',
+                         "INTERACTIVE":'<script type="module" src="'+prefix+'app.mjs?v=2"></script>',
                          "VISIT_COUNTER":'<script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script>',
                          "COMMITMENTS":'<p data-coolcode-commitments><small>No CoolCode account · No ads · <a href="/about/#our-commitments">How CoolCode works</a></small></p>',
                          "ISSUE_LINK":'<a href="https://coolcode.ca/report/?tool=respiratoryseasons">Report an issue</a>',
                          "CONTROLS": starts + controls(area,virus) + ('' if home else f'<p><a href="{prefix}?{escape(urlencode(dict(area=area,virus=virus)))}">Open in the national explorer</a></p>'),
-                         "RESULT":result(seasons,area,virus,data["viruses"][virus]),"PAGES":f'<section><h2>Season comparisons</h2>{presets}<a href="{prefix}results/">All provinces, territories and viruses</a></section>',
+                         "RESULT":result(initial,area,virus,data["viruses"][virus]),"PAGES":f'<section><h2>Season comparisons</h2>{presets}<a href="{prefix}results/">All provinces, territories and viruses</a></section>',
                          "RELEASES":' · '.join(f'<a href="{s["report"]}">{s["label"]} final report ({s["released"]})</a>' for s in data["seasons"]) + ' · <a href="'+prefix+'data/index.json">Download these aggregates (JSON)</a>' + (' · <a href="'+escape(current["source"])+'">PHAC rolling CSV (may change)</a>' if current else '')}
             page = re.sub(r"\{\{([A-Z_]+)\}\}", lambda m:additions[m[1]], template)
             target = stage / path / "index.html"
@@ -215,7 +221,7 @@ def build(root=ROOT):
                                                       url=tool["url"]+calendar_path),category="ReferenceApplication"))
         routes.append((calendar_path, None, None, False))
         directory_title = tool["result_directory"]["title"]
-        index_cards = regional_snapshot() + '<h2>Completed seasons by area</h2>' + directory_links('../',data['areas']) + '<h2>Latest completed national season</h2><div class="cards">' + ''.join(
+        index_cards = regional_snapshot() + '<h2>Compare seasons by area</h2>' + directory_links('../',data['areas']) + '<h2>Latest completed national season</h2><div class="cards">' + ''.join(
             '<section><h2>'+escape(name)+'</h2>'+card(seasons[0],'Canada',v)+'</section>' for v,name in data['viruses'].items())+'</div>'
         directory = stage / "results" / "index.html"
         directory_values = dict(additions, TITLE=escape(directory_title), SEARCH_TITLE=escape(directory_title),

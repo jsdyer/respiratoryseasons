@@ -90,3 +90,11 @@ tr:focus{outline:2px solid #006856;outline-offset:-2px;background:#e6f4ec}
 .areas li {border-top:1px solid #cdd9d0;padding:.6rem 0}
 .areas strong {display:block}
 .areas a {display:inline-block;padding:.4rem .15rem}
+.latest-panel {background:#e9f3ee;border-left:.3rem solid #006856;padding:1rem 1.15rem}
+.latest-panel p {margin:.4rem 0 .7rem}
+.latest-panel strong {font-size:1.85rem;color:#004d40;margin-right:.5rem;font-variant-numeric:tabular-nums}
+.comparisons {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.8rem}
+.comparisons>div {padding:.65rem;background:#fff;border-radius:.3rem}
+.comparisons p {margin:.1rem 0}
+.comparisons span {font-size:.95rem;color:#21483b}
+@media(max-width:36rem){.latest-panel strong{display:block}.comparisons{gap:.35rem}}

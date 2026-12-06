@@ -40,7 +40,7 @@ def main():
                     assert page.locator(".cards article").count() == 2
                     page.get_by_label("Area",exact=True).select_option("Nova Scotia")
                     page.get_by_label("Virus",exact=True).select_option("rsv")
-                    assert "RSV peak test positivity in Nova Scotia" in page.locator("#results").inner_text()
+                    assert "RSV test positivity in Nova Scotia" in page.locator("#results").inner_text()
                     page.locator("summary").click()
                     assert page.locator("tbody tr").count() >= 52
                     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -77,9 +77,26 @@ def main():
                     page.goto(base+"results/canada-covid-19-peaks/")
                     page.wait_for_selector(".curve")
                     assert "COVID-19" in page.locator("#result-heading").inner_text()
-                    if page.locator(".recent a").count():
-                        page.locator(".recent a").click()
+                    if page.locator(".latest-panel").count():
+                        first=page.locator('select[name=season]')
+                        second=page.locator('select[name=compare]')
+                        labels=first.locator('option').evaluate_all('os=>os.map(o=>o.value)')
+                        assert first.input_value()==labels[0] and second.input_value()==labels[1]
+                        assert "One week earlier" in page.inner_text(".latest-panel")
+                        first.select_option(labels[1])
+                        assert second.input_value()==labels[2]
+                        first.select_option(labels[0])
+                        assert second.input_value()==labels[1]
+                        second.select_option(labels[2])
+                        page.reload()
                         page.wait_for_selector(".curve")
+                        assert second.input_value()==labels[2]
+                        page.locator(".starts a",has_text="Latest COVID-19").click()
+                        page.wait_for_selector(".curve")
+                        assert page.locator('select[name=period]').input_value()=='matched'
+                        assert "highest through week" in page.inner_text(".cards")
+                        assert "Outside this snapshot" not in page.locator("tbody").text_content()
+                        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                         assert "Provisional through" in page.locator("#status").inner_text()
                         assert "highest so far" in page.locator(".cards").inner_text()
                         assert "rolling CSV" in page.locator(".readings").inner_text()

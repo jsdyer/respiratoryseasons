@@ -40,3 +40,24 @@ test('break lines across missing weeks and preserve zero and isolated observatio
   assert.equal(extra.rows[1],undefined);
   assert.ok(extra.rows[0].date);
 });
+
+import {adjacentSeason, recentComparison, throughLatest} from '../web/model.mjs';
+test('compare adjacent seasons and keep the oldest distinct',()=>{
+  const labels=['2026-27','2025-26','2024-25'];
+  assert.deepEqual(labels.map(s=>adjacentSeason(labels,s)),[labels[1],labels[2],labels[1]]);
+});
+test('matching crosses New Year and uses calendar dates for changes',()=>{
+  const row=(week,date,positive=1)=>({week,date,positive,tests:2,percent:positive*50});
+  const a={season:'new',edition:{partial:true},rows:[row(51,'2020-12-26'),row(53,'2021-01-09'),row(1,'2021-01-16'),row(2,'2021-01-23',0)]};
+  const b={season:'old',edition:{},rows:[row(52,'2019-12-28'),row(2,'2020-01-11'),row(3,'2020-01-18',2)]};
+  const info=recentComparison([b,a]);
+  assert.equal(info.latest.percent,0);
+  assert.equal(info.previous.week,1);
+  assert.equal(info.four.week,51);
+  assert.equal(info.matched.week,2);
+  assert.equal(throughLatest([a,b])[1].stats.peaks[0].percent,50);
+  assert.equal(b.rows.length,3);
+  a.rows.shift();
+  assert.equal(recentComparison([a,b]).four,undefined);
+  assert.equal(recentComparison([b]),null);
+});

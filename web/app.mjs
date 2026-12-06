@@ -1,5 +1,5 @@
-import {comparisons, summary, orderedWeeks} from './model.mjs';
-import {chart, el} from './chart.mjs';
+import {comparisons, summary, orderedWeeks, adjacentSeason, recentComparison, throughLatest} from './model.mjs?v=2';
+import {chart, el} from './chart.mjs?v=2';
 
 const form = document.querySelector('#filters');
 const status = document.querySelector('#status');
@@ -10,7 +10,7 @@ const number = value => value == null ? '—' : count.format(value);
 function card(season, rows) {
   const {peaks, valid, total} = summary(rows);
   const box = el('article');
-  box.append(el('h3', season.label + (season.edition.partial ? ' highest so far' : ' peak')));
+  box.append(el('h3', season.label + (season.edition.partial ? ' highest so far' : season.through ? ' highest through week '+season.through : ' peak')));
   if (!peaks.length) {
     box.append(el('p', 'No weeks have both a detection count and a positive test denominator.'));
   } else {
@@ -60,6 +60,39 @@ function weeklyTable(seasons, series) {
   return table;
 }
 
+function recentPanel(series, plot) {
+  const info=recentComparison(series);
+  if (!info) return null;
+  const {current,latest,previous,four,other,matched}=info;
+  const panel=el('section',null,'latest-panel');
+  const rate=r=>r?.percent==null?'Unavailable':r.percent.toFixed(2)+'%';
+  const change=r=>{
+    if (r?.percent==null || latest.percent==null) return 'No comparison';
+    const diff=latest.percent-r.percent;
+    if(Math.abs(diff)<0.005) return 'Less than 0.01 point apart';
+    return Math.abs(diff).toFixed(2)+' percentage points '+(diff>0?'higher':'lower')+' now';
+  };
+  panel.append(el('h3',current.area+' · '+current.virusName+' · week '+latest.week+' ending '+latest.date));
+  const counts=latest.percent==null?'No usable percentage for this week':
+    number(latest.positive)+' positive out of '+number(latest.tests)+' specimens tested';
+  const lead=el('p');
+  lead.append(el('strong',rate(latest)), '  '+counts);
+  panel.append(lead);
+  const grid=el('div',null,'comparisons');
+  const items=[['One week earlier',previous],['Four weeks earlier',four]];
+  if(other) items.push(['Week '+latest.week+' in '+other.season,matched]);
+  for(const [label,row] of items) {
+    const item=el('div');
+    item.append(el('b',label),el('p',rate(row)+(row?' · '+row.date:'')),el('span',change(row)));
+    grid.append(item);
+  }
+  const jump=el('button','Inspect week '+latest.week+' on the chart');
+  jump.type='button';
+  jump.onclick=()=>plot.inspect(latest.week);
+  panel.append(grid,el('p','These percentages describe tested specimens. Who gets tested and which laboratories report can change.'),jump);
+  return panel;
+}
+
 let disconnect;
 function render(data, week) {
   const values = Object.fromEntries(new FormData(form));
@@ -67,30 +100,37 @@ function render(data, week) {
   for (const [name,show] of [['compare','season'],['otherArea','area'],['otherVirus','virus']]) {
     form.elements[name].closest('label').hidden = mode !== show;
   }
-  const series = comparisons(data,values);
+  const full = comparisons(data,values);
+  const current=full.find(s=>s.edition.partial);
+  const period=form.elements.period;
+  period.closest('label').hidden=!current || full.length<2 || mode!=='season';
+  const cutoff=current?.rows.at(-1)?.week;
+  period.options[1].textContent=current?'Through week '+cutoff+' in both seasons':'Through the latest week';
+  const series=!period.closest('label').hidden && period.value==='matched' ? throughLatest(full) : full;
   const cards = el('div', null, 'cards');
   series.forEach(s => cards.append(card(s,s.rows)));
   const weeklyDetails = el('details');
   weeklyDetails.open = result.querySelector('details')?.open || false;
   const wrap = el('div', null, 'weeks');
   wrap.append(weeklyTable(series, series.map(s=>s.rows)));
-  weeklyDetails.append(el('summary','Compare all weekly results'), wrap);
+  weeklyDetails.append(el('summary','Compare weekly counts and dates'), wrap);
   const heading = el('h2', mode==='virus' ? 'Weekly test positivity in '+area+' · '+season :
     mode==='area' ? data.viruses[virus]+' by area · '+season : data.viruses[virus]+(series.some(s=>s.edition.partial)?' test positivity in ':' peak test positivity in ')+area);
   heading.id = 'result-heading';
   disconnect?.();
   const plot = chart(series,mode,week,selected=>save(selected));
   disconnect = plot.disconnect;
-  result.replaceChildren(heading,plot.box,weeklyDetails,el('h2','Highest reported weeks and coverage'),cards);
+  const recent=recentPanel(series,plot);
+  result.replaceChildren(heading,...(recent?[recent]:[]),plot.box,weeklyDetails,el('h2','Highest reported weeks and coverage'),cards);
   const partial=series.find(s=>s.edition.partial);
-  status.textContent = partial ? 'Provisional through '+partial.rows.at(-1).date+'. The highest week so far can change. The source CSV is updated by PHAC and may differ from this monthly copy.' : series.length===1 ? 'Both selections are the same. Change one to add a second line.' : '';
+  status.textContent = (series.length===1 ? 'Both selections are the same. Change one to add a second line. ' : '') + (partial ? 'Provisional through '+partial.rows.at(-1).date+'. The highest week so far can change. ' : '') + 'Checked '+data.checked_at.slice(0,10)+'. PHAC may revise the figures between weekly checks.';
 }
 
 function save(week) {
   const url=new URL(location.href);
   const values=Object.fromEntries(new FormData(form));
   for (const [name,value] of Object.entries(values)) {
-    if (form.elements[name].closest('label').hidden) url.searchParams.delete(name);
+    if (form.elements[name].closest('label').hidden || (name==='period' && value==='full')) url.searchParams.delete(name);
     else url.searchParams.set(name,value);
   }
   if (week!=null) url.searchParams.set('week',week);
@@ -107,10 +147,16 @@ async function start() {
     const value = url.searchParams.get(select.name);
     if ([...select.options].some(option => option.value === value)) select.value = value;
   }
+  const primary=form.elements.season, secondary=form.elements.compare;
+  const pair=()=>{secondary.value=adjacentSeason([...primary.options].map(o=>o.value),primary.value);};
+  if (![...secondary.options].some(o=>o.value===url.searchParams.get('compare'))) pair();
   render(data,Number(url.searchParams.get('week'))||null);
   form.hidden = false;
+  const snapshot=document.querySelector('.recent');
+  if(snapshot) snapshot.hidden=true;
   if (url.hash==='#results') result.scrollIntoView();
-  form.addEventListener('change', () => {
+  form.addEventListener('change', event => {
+    if(event.target===primary) pair();
     render(data);
     save(null);
   });

@@ -25,11 +25,11 @@
   "data_info": {
     "mode": "snapshot",
     "detail": "PHAC FluWatch+ laboratory reports by province and territory. Completed seasons use archived releases. A separately dated snapshot shows newer weeks when available.",
-    "cadence": "Monthly",
+    "cadence": "Weekly",
     "probes": [
       {
         "url": "https://coolcode.ca/respiratoryseasons/data/index.json",
-        "label": "Completed-season archives checked",
+        "label": "PHAC reports checked",
         "path": [
           "checked_at"
         ],
@@ -37,7 +37,7 @@
           "path": [
             "count"
           ],
-          "unit": "surveillance weeks"
+          "unit": "completed-season weeks"
         }
       }
     ]

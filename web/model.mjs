@@ -61,3 +61,32 @@ export function peakGap(series) {
       series.some(s => s.stats.peaks.length !== 1)) return null;
   return (Date.parse(series[1].stats.peaks[0].date) - Date.parse(series[0].stats.peaks[0].date)) / 604800000;
 }
+
+// Ordered newest first. For the oldest season offer its nearest newer neighbour.
+export function adjacentSeason(labels, selected) {
+  const i=labels.indexOf(selected);
+  return labels[i+1] ?? labels[i-1] ?? selected;
+}
+
+// Use actual date intervals within a season (including week 53), but the same
+// surveillance week across seasons. Never substitute an earlier non-empty row.
+export function recentComparison(series) {
+  const current=series.find(s=>s.edition.partial);
+  if (!current) return null;
+  const latest=current.rows.at(-1);
+  if (!latest) return null;
+  const before=n=>current.rows.find(r=>Date.parse(latest.date)-Date.parse(r.date)===n*604800000);
+  const other=series.find(s=>s.season!==current.season);
+  return {current,latest,previous:before(1),four:before(4),other,
+    matched:other?.rows.find(r=>r.week===latest.week)};
+}
+
+export function throughLatest(series) {
+  const end=series.find(s=>s.edition.partial)?.rows.at(-1)?.week;
+  if(end==null) return series;
+  const order=w=>w<35?w+53:w;
+  return series.map(s=>{
+    const rows=s.rows.filter(r=>order(r.week)<=order(end));
+    return {...s,rows,stats:summary(rows),through:end};
+  });
+}

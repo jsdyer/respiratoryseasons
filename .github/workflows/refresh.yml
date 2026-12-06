@@ -1,7 +1,7 @@
-name: Refresh completed PHAC seasons
+name: Refresh provisional and completed PHAC seasons
 on:
   schedule:
-    - cron: '42 10 6 * *'
+    - cron: '42 10 * * 6'
   workflow_dispatch:
 permissions:
   contents: write
@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: main
-      - name: Collect and validate completed seasons
+      - name: Collect and validate PHAC seasons
         run: |
           python3 scripts/refresh.py
           python3 -m unittest discover -s tests -v
@@ -29,7 +29,7 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add web/data/index.json
           if ! git diff --cached --quiet; then
-            git commit -m 'Refresh PHAC completed-season aggregates'
+            git commit -m 'Refresh PHAC weekly aggregates'
             git push origin HEAD:main
           fi
       - name: Publish the snapshot

@@ -1,4 +1,4 @@
-import {align, segments, peakGap} from './model.mjs';
+import {align, segments, peakGap} from './model.mjs?v=2';
 
 export function el(tag, text, className) {
   const node = document.createElement(tag);
@@ -59,6 +59,8 @@ export function chart(series, mode, week, changed) {
   const max = Math.max(0,...weeks.flatMap(w => w.rows.map(r => r?.percent || 0)));
   const ceiling = Math.max(1,Math.ceil(max/(max>20?10:2))*(max>20?10:2));
   let index = weeks.findIndex(w => w.week === week);
+  const provisional=series.find(s=>s.edition.partial);
+  if(index<0 && provisional) index=weeks.findIndex(w=>w.week===provisional.rows.at(-1)?.week);
   if (index<0) index = Math.max(0,weeks.findIndex(w=>w.week===series[0].stats.peaks[0]?.week));
   const left = 49, top = 16, bottom = 213;
   let width;
@@ -80,7 +82,8 @@ export function chart(series, mode, week, changed) {
         svg('text',{x:left-6,y:y(p)+4,'text-anchor':'end'},p+'%'));
     }
     weeks.forEach((w,i)=>{
-      if ((width<500?[35,48,8,21,34]:[35,42,49,4,11,18,25,34]).includes(w.week))
+      const slots=Math.max(1,Math.min(weeks.length-1,Math.floor((width-left-17)/48)));
+      if (Array.from({length:slots+1},(_,k)=>Math.round(k*(weeks.length-1)/slots)).includes(i))
         graph.append(svg('text',{x:x(i),y:237,'text-anchor':'middle'},w.week));
     });
     graph.append(svg('line',{x1:x(index),x2:x(index),y1:top,y2:bottom,stroke:'#475d65','stroke-dasharray':'3 3'}));
@@ -123,15 +126,21 @@ export function chart(series, mode, week, changed) {
   series.forEach((s,j)=>{
     const group=el('div');
     group.append(el('strong',(j?'■  ':'●  ')+s.label));
-    for (const p of s.stats.peaks) group.append(action((s.edition.partial?'Highest so far ':'Peak ')+rate(p)+' · '+p.date,()=>select(weeks.findIndex(w=>w.week===p.week))));
+    for (const p of s.stats.peaks) group.append(action((s.edition.partial?'Highest so far ':s.through?'Highest through week '+s.through+' ':'Peak ')+rate(p)+' · '+p.date,()=>select(weeks.findIndex(w=>w.week===p.week))));
     if (!s.stats.valid) group.append(el('p','No usable percentages.'));
     legend.append(group);
   });
   slider.oninput=()=>select(Number(slider.value));
   graph.onclick=e=>select(Math.round((e.clientX-graph.getBoundingClientRect().left-left)/(width-left-17)*(weeks.length-1)));
-  box.append(legend,graph,el('small','Surveillance week · Weeks run from 35 to 34. Gaps mean no percentage is available.'),slider,controls,details,tableLink);
+  box.append(legend,graph,el('small',series[0].through?'Surveillance weeks 35 through '+series[0].through+'. Highs refer to this interval only.':'Surveillance week · Weeks run from 35 to 34. Gaps mean no percentage is available.'),slider,controls,details,tableLink);
   const observer=new ResizeObserver(draw);
   observer.observe(graph);
   select(index,false);
-  return {box,disconnect:()=>observer.disconnect()};
+  return {box,disconnect:()=>observer.disconnect(),inspect(week){
+    const i=weeks.findIndex(w=>w.week===week);
+    if(i<0) return;
+    select(i);
+    slider.focus({preventScroll:true});
+    graph.scrollIntoView({block:'start'});
+  }};
 }
