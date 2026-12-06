@@ -107,9 +107,9 @@ export function chart(series, mode, week, changed) {
       const r=selected.rows[j];
       const record=el('div');
       record.append(el('strong',s.label));
-      if (!r) record.append(el('p','No such week this season.'));
+      if (!r) record.append(el('p',s.edition.partial?'Outside this snapshot.':'No such week this season.'));
       else {
-        const link=el('a','PHAC CSV · '+s.edition.released);
+        const link=el('a',s.edition.partial?'PHAC rolling CSV (may change)':'PHAC CSV · '+s.edition.released);
         link.href=s.edition.source;
         record.append(el('p','Week ending '+r.date),el('b',rate(r)),
           el('p',r.reported ? num(r.positive)+' detections / '+num(r.tests)+' tests' : 'No report'),link,
@@ -123,7 +123,7 @@ export function chart(series, mode, week, changed) {
   series.forEach((s,j)=>{
     const group=el('div');
     group.append(el('strong',(j?'■  ':'●  ')+s.label));
-    for (const p of s.stats.peaks) group.append(action('Peak '+rate(p)+' · '+p.date,()=>select(weeks.findIndex(w=>w.week===p.week))));
+    for (const p of s.stats.peaks) group.append(action((s.edition.partial?'Highest so far ':'Peak ')+rate(p)+' · '+p.date,()=>select(weeks.findIndex(w=>w.week===p.week))));
     if (!s.stats.valid) group.append(el('p','No usable percentages.'));
     legend.append(group);
   });

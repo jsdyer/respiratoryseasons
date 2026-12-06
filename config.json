@@ -1,12 +1,240 @@
 {
-  "areas": ["Canada", "Alberta", "British Columbia", "Manitoba", "New Brunswick", "Newfoundland and Labrador", "Northwest Territories", "Nova Scotia", "Nunavut", "Ontario", "Prince Edward Island", "Quebec", "Saskatchewan", "Yukon"],
-  "viruses": {"flu": "Influenza", "rsv": "RSV"},
+  "areas": [
+    "Canada",
+    "Alberta",
+    "British Columbia",
+    "Manitoba",
+    "New Brunswick",
+    "Newfoundland and Labrador",
+    "Northwest Territories",
+    "Nova Scotia",
+    "Nunavut",
+    "Ontario",
+    "Prince Edward Island",
+    "Quebec",
+    "Saskatchewan",
+    "Yukon"
+  ],
+  "viruses": {
+    "flu": "Influenza",
+    "rsv": "RSV",
+    "sarscov2": "COVID-19"
+  },
   "first_end_year": 2025,
-  "default": {"area": "Canada", "virus": "flu"},
+  "default": {
+    "area": "Canada",
+    "virus": "flu"
+  },
   "pages": [
-    ["canada-influenza-peaks", "Canada", "flu"],
-    ["canada-rsv-peaks", "Canada", "rsv"],
-    ["british-columbia-influenza-peaks", "British Columbia", "flu"],
-    ["nova-scotia-rsv-peaks", "Nova Scotia", "rsv"]
+    [
+      "canada-influenza-peaks",
+      "Canada",
+      "flu"
+    ],
+    [
+      "canada-rsv-peaks",
+      "Canada",
+      "rsv"
+    ],
+    [
+      "canada-covid-19-peaks",
+      "Canada",
+      "sarscov2"
+    ],
+    [
+      "alberta-influenza-peaks",
+      "Alberta",
+      "flu"
+    ],
+    [
+      "alberta-rsv-peaks",
+      "Alberta",
+      "rsv"
+    ],
+    [
+      "alberta-covid-19-peaks",
+      "Alberta",
+      "sarscov2"
+    ],
+    [
+      "british-columbia-influenza-peaks",
+      "British Columbia",
+      "flu"
+    ],
+    [
+      "british-columbia-rsv-peaks",
+      "British Columbia",
+      "rsv"
+    ],
+    [
+      "british-columbia-covid-19-peaks",
+      "British Columbia",
+      "sarscov2"
+    ],
+    [
+      "manitoba-influenza-peaks",
+      "Manitoba",
+      "flu"
+    ],
+    [
+      "manitoba-rsv-peaks",
+      "Manitoba",
+      "rsv"
+    ],
+    [
+      "manitoba-covid-19-peaks",
+      "Manitoba",
+      "sarscov2"
+    ],
+    [
+      "new-brunswick-influenza-peaks",
+      "New Brunswick",
+      "flu"
+    ],
+    [
+      "new-brunswick-rsv-peaks",
+      "New Brunswick",
+      "rsv"
+    ],
+    [
+      "new-brunswick-covid-19-peaks",
+      "New Brunswick",
+      "sarscov2"
+    ],
+    [
+      "newfoundland-and-labrador-influenza-peaks",
+      "Newfoundland and Labrador",
+      "flu"
+    ],
+    [
+      "newfoundland-and-labrador-rsv-peaks",
+      "Newfoundland and Labrador",
+      "rsv"
+    ],
+    [
+      "newfoundland-and-labrador-covid-19-peaks",
+      "Newfoundland and Labrador",
+      "sarscov2"
+    ],
+    [
+      "northwest-territories-influenza-peaks",
+      "Northwest Territories",
+      "flu"
+    ],
+    [
+      "northwest-territories-rsv-peaks",
+      "Northwest Territories",
+      "rsv"
+    ],
+    [
+      "northwest-territories-covid-19-peaks",
+      "Northwest Territories",
+      "sarscov2"
+    ],
+    [
+      "nova-scotia-influenza-peaks",
+      "Nova Scotia",
+      "flu"
+    ],
+    [
+      "nova-scotia-rsv-peaks",
+      "Nova Scotia",
+      "rsv"
+    ],
+    [
+      "nova-scotia-covid-19-peaks",
+      "Nova Scotia",
+      "sarscov2"
+    ],
+    [
+      "nunavut-influenza-peaks",
+      "Nunavut",
+      "flu"
+    ],
+    [
+      "nunavut-rsv-peaks",
+      "Nunavut",
+      "rsv"
+    ],
+    [
+      "nunavut-covid-19-peaks",
+      "Nunavut",
+      "sarscov2"
+    ],
+    [
+      "ontario-influenza-peaks",
+      "Ontario",
+      "flu"
+    ],
+    [
+      "ontario-rsv-peaks",
+      "Ontario",
+      "rsv"
+    ],
+    [
+      "ontario-covid-19-peaks",
+      "Ontario",
+      "sarscov2"
+    ],
+    [
+      "prince-edward-island-influenza-peaks",
+      "Prince Edward Island",
+      "flu"
+    ],
+    [
+      "prince-edward-island-rsv-peaks",
+      "Prince Edward Island",
+      "rsv"
+    ],
+    [
+      "prince-edward-island-covid-19-peaks",
+      "Prince Edward Island",
+      "sarscov2"
+    ],
+    [
+      "quebec-influenza-peaks",
+      "Quebec",
+      "flu"
+    ],
+    [
+      "quebec-rsv-peaks",
+      "Quebec",
+      "rsv"
+    ],
+    [
+      "quebec-covid-19-peaks",
+      "Quebec",
+      "sarscov2"
+    ],
+    [
+      "saskatchewan-influenza-peaks",
+      "Saskatchewan",
+      "flu"
+    ],
+    [
+      "saskatchewan-rsv-peaks",
+      "Saskatchewan",
+      "rsv"
+    ],
+    [
+      "saskatchewan-covid-19-peaks",
+      "Saskatchewan",
+      "sarscov2"
+    ],
+    [
+      "yukon-influenza-peaks",
+      "Yukon",
+      "flu"
+    ],
+    [
+      "yukon-rsv-peaks",
+      "Yukon",
+      "rsv"
+    ],
+    [
+      "yukon-covid-19-peaks",
+      "Yukon",
+      "sarscov2"
+    ]
   ]
 }

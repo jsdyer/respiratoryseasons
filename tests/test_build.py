@@ -11,7 +11,7 @@ from xml.etree import ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from build import ROOT, build, card, measurement, percentage
-from refresh import first_week_end, parse_season, releases
+from refresh import first_week_end, parse_season, releases, provisional
 
 
 class BuildTests(unittest.TestCase):
@@ -22,7 +22,7 @@ class BuildTests(unittest.TestCase):
             for name in ("tool.json", "README.md", "config.json"):
                 shutil.copy(ROOT / name, root / name)
             config = json.loads((root / "config.json").read_text())
-            config["pages"].append(["alberta-rsv-peaks", "Alberta", "rsv"])
+            config["pages"].append(["alberta-rsv-extra", "Alberta", "rsv"])
             (root / "config.json").write_text(json.dumps(config))
             build(root)
             xml = ET.parse(root / "dist/sitemap.xml")
@@ -40,7 +40,7 @@ class BuildTests(unittest.TestCase):
                 self.assertIn(f'rel="canonical" href="{url}"', html)
                 self.assertIn("detections / ", html)
                 self.assertNotIn("{{", html)
-            html = (root / "dist/results/alberta-rsv-peaks/index.html").read_text()
+            html = (root / "dist/results/alberta-rsv-extra/index.html").read_text()
             self.assertIn("When did RSV peak in Alberta?", html)
             self.assertIn("area=Alberta&amp;virus=rsv", html)
 
@@ -83,6 +83,17 @@ class SourceTests(unittest.TestCase):
         writer.writerow(["week","date","ReportingLaboratory","pos_flu","test_flu"])
         writer.writerows(rows)
         return parse_season(out.getvalue(), 2025,"2025-09-12",{"areas":["Canada"],"viruses":{"flu":"Influenza"}})
+
+    def test_partial_stops_at_last_week_and_skips_archived_year(self):
+        stream = StringIO()
+        writer = csv.writer(stream)
+        writer.writerow(["week","date","ReportingLaboratory","pos_flu","test_flu"])
+        writer.writerows(self.csv()[:3])
+        cfg = {"areas":["Canada"],"viruses":{"flu":"Influenza"}}
+        partial = provisional(stream.getvalue(),cfg,{2024})
+        self.assertTrue(partial["partial"])
+        self.assertEqual(len(partial["weeks"]),3)
+        self.assertIsNone(provisional(stream.getvalue(),cfg,{2025}))
 
     def test_aggregate_only_and_count_validation(self):
         rows = self.csv()

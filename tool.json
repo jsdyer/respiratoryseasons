@@ -1,7 +1,7 @@
 {
   "id": "respiratoryseasons",
   "title": "Respiratory Seasons",
-  "description": "Compare weekly flu and RSV test positivity across Canada. Follow two seasons, viruses or places on one chart, or see when each province and territory peaked.",
+  "description": "Compare flu, RSV and COVID-19 test positivity in all ten provinces and three territories. Inspect weekly detections and tests, or compare peaks in completed seasons.",
   "category": "explorers",
   "tags": [
     "health",
@@ -12,7 +12,10 @@
     "test positivity",
     "peak weeks",
     "surveillance",
-    "flu"
+    "flu",
+    "COVID-19",
+    "coronavirus",
+    "SARS-CoV-2"
   ],
   "icon": "activity",
   "url": "/respiratoryseasons/",
@@ -21,7 +24,7 @@
   "access": "browser",
   "data_info": {
     "mode": "snapshot",
-    "detail": "PHAC FluWatch+ season-ending snapshots of influenza and RSV specimens tested and detected in Canada and each province and territory.",
+    "detail": "PHAC FluWatch+ laboratory reports by province and territory. Completed seasons use archived releases. A separately dated snapshot shows newer weeks when available.",
     "cadence": "Monthly",
     "probes": [
       {
@@ -41,7 +44,7 @@
   },
   "result_directory": {
     "path": "results/",
-    "title": "Canadian influenza and RSV peak comparisons"
+    "title": "Flu, RSV and COVID-19 by province and territory"
   },
   "dataset": {
     "title": "Respiratory Virus Detection Surveillance System",
@@ -50,7 +53,11 @@
   "use_cases": [
     {
       "path": "results/peak-calendar/",
-      "title": "Compare influenza and RSV peak weeks across Canada"
+      "title": "Compare flu, RSV and COVID-19 peak weeks across Canada"
+    },
+    {
+      "path": "results/canada-covid-19-peaks/",
+      "title": "Is Canada still measuring COVID-19? See the tests and weekly peaks"
     }
   ]
 }

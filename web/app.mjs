@@ -10,7 +10,7 @@ const number = value => value == null ? '—' : count.format(value);
 function card(season, rows) {
   const {peaks, valid, total} = summary(rows);
   const box = el('article');
-  box.append(el('h3', season.label + ' peak'));
+  box.append(el('h3', season.label + (season.edition.partial ? ' highest so far' : ' peak')));
   if (!peaks.length) {
     box.append(el('p', 'No weeks have both a detection count and a positive test denominator.'));
   } else {
@@ -48,7 +48,7 @@ function weeklyTable(seasons, series) {
       const row = lookup.get(week);
       const cell = line.insertCell();
       if (!row) {
-        cell.textContent = 'No such week';
+        cell.textContent = seasons[line.cells.length-2].edition.partial ? 'Outside this snapshot' : 'No such week';
         continue;
       }
       cell.append(row.date, el('br'));
@@ -76,13 +76,14 @@ function render(data, week) {
   wrap.append(weeklyTable(series, series.map(s=>s.rows)));
   weeklyDetails.append(el('summary','Compare all weekly results'), wrap);
   const heading = el('h2', mode==='virus' ? 'Weekly test positivity in '+area+' · '+season :
-    mode==='area' ? data.viruses[virus]+' by area · '+season : data.viruses[virus]+' peak test positivity in '+area);
+    mode==='area' ? data.viruses[virus]+' by area · '+season : data.viruses[virus]+(series.some(s=>s.edition.partial)?' test positivity in ':' peak test positivity in ')+area);
   heading.id = 'result-heading';
   disconnect?.();
   const plot = chart(series,mode,week,selected=>save(selected));
   disconnect = plot.disconnect;
-  result.replaceChildren(heading,plot.box,weeklyDetails,el('h2','Peak weeks and reporting coverage'),cards);
-  status.textContent = series.length===1 ? 'Both selections are the same. Change one to add a second line.' : '';
+  result.replaceChildren(heading,plot.box,weeklyDetails,el('h2','Highest reported weeks and coverage'),cards);
+  const partial=series.find(s=>s.edition.partial);
+  status.textContent = partial ? 'Provisional through '+partial.rows.at(-1).date+'. The highest week so far can change. The source CSV is updated by PHAC and may differ from this monthly copy.' : series.length===1 ? 'Both selections are the same. Change one to add a second line.' : '';
 }
 
 function save(week) {

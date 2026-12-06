@@ -1,4 +1,4 @@
-"""Collect official week 34 releases. Write only fully validated, complete seasons."""
+"""Collect validated final releases and a separately dated provisional snapshot."""
 import csv
 from datetime import date, datetime, timedelta, timezone
 from io import StringIO
@@ -11,6 +11,7 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "https://health-infobase.canada.ca"
+CURRENT = BASE + "/src/data/respiratory-virus-detections/download/RVD_CurrentWeekTable.csv"
 ARCHIVE = BASE + "/src/data/covidLive/ArchiveDataNew.json"
 DATA = BASE + "/src/data/respiratory-virus-detections/archive/{}/RVD_CurrentWeekTable.csv"
 REPORT = BASE + "/respiratory-virus-surveillance/archive/crvsr/{}/index.html"
@@ -51,10 +52,14 @@ def count(raw):
     return int(raw)
 
 
-def parse_season(text, end_year, stamp, config):
+def parse_season(text, end_year, stamp, config, through=None):
     start = first_week_end(end_year - 1) + timedelta(weeks=34)
     stop = first_week_end(end_year) + timedelta(weeks=34)
     dates = [start + timedelta(weeks=i) for i in range((stop - start).days // 7)]
+    if through:
+        dates = [d for d in dates if d <= through]
+        if not dates or dates[-1] != through:
+            raise ValueError("Invalid provisional week")
     weeks = [[1 + (day - first_week_end(end_year if day >= first_week_end(end_year) else end_year - 1)).days // 7,
               day.isoformat()] for day in dates]
     offsets = {day: i for i, (_, day) in enumerate(weeks)}
@@ -87,18 +92,35 @@ def parse_season(text, end_year, stamp, config):
             "report": REPORT.format(stamp), "weeks": weeks, "values": values}
 
 
+def provisional(text, config, finished):
+    rows = [r for r in csv.DictReader(StringIO(text)) if r["ReportingLaboratory"]=="Canada"]
+    latest = max(date.fromisoformat(r["date"]) for r in rows)
+    year = latest.year + int(latest >= first_week_end(latest.year)+timedelta(weeks=34))
+    if year <= max(finished):
+        return None
+    season = parse_season(text, year, "", config, through=latest)
+    season.update(partial=True, source=CURRENT, report=BASE+"/respiratory-virus-surveillance/", released=None)
+    return season
+
+
 def refresh():
     config = json.loads((ROOT / "config.json").read_text())
     archive = releases(json.loads(fetch(ARCHIVE)), config["first_end_year"])
     seasons = [parse_season(fetch(DATA.format(stamp)), year, stamp, config) for year, stamp in sorted(archive.items(), reverse=True)]
+    current = provisional(fetch(CURRENT),config,archive)
     target = ROOT / "web/data/index.json"
     if target.exists():
-        previous = {s["label"] for s in json.loads(target.read_text())["seasons"]}
+        saved = json.loads(target.read_text())
+        previous = {s["label"] for s in saved["seasons"]}
+        prior = saved.get("current")
+        if prior and prior["label"] not in {s["label"] for s in seasons}:
+            if not current or current["weeks"][-1][1] < prior["weeks"][-1][1]:
+                raise ValueError("Refresh would move the latest observation backwards")
         if previous - {s["label"] for s in seasons}:
             raise ValueError("Refresh would discard an existing season")
     snapshot = {"checked_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
                 "source_edition": seasons[0]["released"], "count": sum(len(s["weeks"]) for s in seasons),
-                "areas": config["areas"], "viruses": config["viruses"], "seasons": seasons}
+                "areas": config["areas"], "viruses": config["viruses"], "seasons": seasons, "current":current}
     target.parent.mkdir(exist_ok=True)
     with tempfile.NamedTemporaryFile("w", dir=target.parent, delete=False) as output:
         json.dump(snapshot, output, ensure_ascii=False, separators=(",", ":"))

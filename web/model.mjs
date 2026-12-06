@@ -39,7 +39,7 @@ export function comparisons(data, values) {
   else second.season = compare;
   const same = Object.keys(first).every(key => first[key] === second[key]);
   return (same ? [first] : [first, second]).map(item => {
-    const edition = data.seasons.find(s => s.label === item.season);
+    const edition = data.current?.label===item.season ? data.current : data.seasons.find(s => s.label === item.season);
     const label = [item.area, data.viruses[item.virus], item.season].join(' · ');
     const rows = weekly(edition, item.area, item.virus);
     return {...item, virusName:data.viruses[item.virus], edition, label, rows, stats:summary(rows)};
@@ -57,7 +57,7 @@ export function segments(points) {
 }
 
 export function peakGap(series) {
-  if (series.length !== 2 || series[0].season !== series[1].season ||
+  if (series.length !== 2 || series.some(s=>s.edition?.partial) || series[0].season !== series[1].season ||
       series.some(s => s.stats.peaks.length !== 1)) return null;
   return (Date.parse(series[1].stats.peaks[0].date) - Date.parse(series[0].stats.peaks[0].date)) / 604800000;
 }
