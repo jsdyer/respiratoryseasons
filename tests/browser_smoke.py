@@ -105,6 +105,38 @@ def main():
                     page.wait_for_selector(".curve")
                     assert page.get_by_label("Virus",exact=True).input_value() == "sarscov2"
                     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                    page.goto(base)
+                    page.locator('.starts a[href*="#revisions"]').click()
+                    page.wait_for_selector('#revision-from')
+                    output=page.locator('#revisions')
+                    for piece in ('22.10%', '19.82%', '934 detections / 4,227 tests',
+                                  '1,009 detections / 5,091 tests', '75 more detections',
+                                  '864 more tests', '2.28 percentage points lower'):
+                        assert piece in output.inner_text(), piece
+                    assert page.locator('#revision-week').input_value() == '45'
+                    assert '2026-11-14' in page.locator('.readings').inner_text()
+                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                    output.screenshot(path=str(screenshots / (label+"-revisions.png")))
+                    page.select_option('#revision-to','2026-12-10T10:27:59Z')
+                    assert 'same counts' in output.inner_text()
+                    page.goto(output.get_by_text('Link to this comparison').get_attribute('href'))
+                    page.wait_for_selector('#revision-from')
+                    assert page.locator('#revision-to').input_value() == '2026-12-10T10:27:59Z'
+                    page.select_option('#revision-week','44')
+                    assert '2026-11-07' in page.locator('.readings').inner_text()
+                    page.locator('input[type=range]').press('ArrowRight')
+                    assert page.locator('#revision-week').input_value() == '45'
+                    page.select_option('select[name=area]','Alberta')
+                    link=output.get_by_text('Link to this comparison').get_attribute('href')
+                    assert 'area=Alberta' in link
+                    page.select_option('select[name=mode]','virus')
+                    page.select_option('select[name=otherVirus]','rsv')
+                    page.select_option('#revision-series','1')
+                    page.select_option('#revision-week','45')
+                    page.goto(output.get_by_text('Link to this comparison').get_attribute('href'))
+                    page.wait_for_selector('#revision-from')
+                    assert page.locator('#revision-series').input_value()=='1'
+                    assert page.locator('#revision-week').input_value()=='45'
                     page.close()
                 js_off = browser.new_page(java_script_enabled=False)
                 js_off.goto(base + "results/nova-scotia-rsv-peaks/")

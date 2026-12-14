@@ -1,5 +1,6 @@
 import {comparisons, summary, orderedWeeks, adjacentSeason, recentComparison, throughLatest} from './model.mjs?v=2';
-import {chart, el} from './chart.mjs?v=2';
+import {chart, el} from './chart.mjs?v=3';
+import {revisionPanel} from './revision-panel.mjs';
 
 const form = document.querySelector('#filters');
 const status = document.querySelector('#status');
@@ -118,15 +119,19 @@ function render(data, week) {
     mode==='area' ? data.viruses[virus]+' by area · '+season : data.viruses[virus]+(series.some(s=>s.edition.partial)?' test positivity in ':' peak test positivity in ')+area);
   heading.id = 'result-heading';
   disconnect?.();
-  const plot = chart(series,mode,week,selected=>save(selected));
+  const plot = chart(series,mode,week,selected=>{
+    save(selected);
+    revisions?.show(selected);
+  });
+  const revisions=revisionPanel(data,series,plot,comparisonURL);
   disconnect = plot.disconnect;
   const recent=recentPanel(series,plot);
-  result.replaceChildren(heading,...(recent?[recent]:[]),plot.box,weeklyDetails,el('h2','Highest reported weeks and coverage'),cards);
+  result.replaceChildren(heading,...(recent?[recent]:[]),plot.box,...(revisions?[revisions.panel]:[]),weeklyDetails,el('h2','Highest reported weeks and coverage'),cards);
   const partial=series.find(s=>s.edition.partial);
   status.textContent = (series.length===1 ? 'Both selections are the same. Change one to add a second line. ' : '') + (partial ? 'Provisional through '+partial.rows.at(-1).date+'. The highest week so far can change. ' : '') + 'Checked '+data.checked_at.slice(0,10)+'. PHAC may revise the figures between weekly checks.';
 }
 
-function save(week) {
+function comparisonURL(week) {
   const url=new URL(location.href);
   const values=Object.fromEntries(new FormData(form));
   for (const [name,value] of Object.entries(values)) {
@@ -135,7 +140,11 @@ function save(week) {
   }
   if (week!=null) url.searchParams.set('week',week);
   else url.searchParams.delete('week');
-  history.replaceState(null,'',url);
+  return url;
+}
+
+function save(week) {
+  history.replaceState(null,'',comparisonURL(week));
 }
 
 async function start() {
@@ -154,9 +163,13 @@ async function start() {
   form.hidden = false;
   const snapshot=document.querySelector('.recent');
   if(snapshot) snapshot.hidden=true;
+  if (url.hash==='#revisions') document.getElementById('revisions')?.scrollIntoView();
   if (url.hash==='#results') result.scrollIntoView();
   form.addEventListener('change', event => {
     if(event.target===primary) pair();
+    const updated=new URL(location.href);
+    for(const key of ['from','to','line','week']) updated.searchParams.delete(key);
+    history.replaceState(null,'',updated);
     render(data);
     save(null);
   });

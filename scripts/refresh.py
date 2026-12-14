@@ -103,14 +103,53 @@ def provisional(text, config, finished):
     return season
 
 
+def retain_capture(history, season, checked, commit=None):
+    """Keep changes to the rolling PHAC table, including withdrawn rows.
+
+    Each season starts with all configured weekly values. A later entry has
+    only differences from its predecessor, plus the time of the successful
+    check even when nothing changed. A null pair is an unavailable report.
+    """
+    if not season:
+        return
+    entries = history.setdefault(season["label"], [])
+    through = season["weeks"][-1][1]
+    latest = {}
+    for capture in entries:
+        for day, area, virus, pair in capture["rows"]:
+            latest[day, area, virus] = pair
+    incoming = {
+        (day, area, virus): pairs[i]
+        for area, series in season["values"].items()
+        for virus, pairs in series.items()
+        for i, (_, day) in enumerate(season["weeks"])
+    }
+    # If a configured series disappears, never carry its last values forward.
+    changes = [[*key, incoming.get(key)] for key in sorted(latest.keys() | incoming.keys())
+               if key not in latest or incoming.get(key) != latest[key]]
+    if entries:
+        last = entries[-1]
+        if checked == last["checked"] and not changes and through == last["through"]:
+            return
+        if checked <= last["checked"] or through < last["through"]:
+            raise ValueError("Refusing to replace a saved provisional capture")
+    item = {"checked": checked, "through": through, "rows": changes}
+    if commit:
+        item["commit"] = commit
+    entries.append(item)
+
+
 def refresh():
     config = json.loads((ROOT / "config.json").read_text())
     archive = releases(json.loads(fetch(ARCHIVE)), config["first_end_year"])
     seasons = [parse_season(fetch(DATA.format(stamp)), year, stamp, config) for year, stamp in sorted(archive.items(), reverse=True)]
     current = provisional(fetch(CURRENT),config,archive)
     target = ROOT / "web/data/index.json"
+    history = {}
     if target.exists():
         saved = json.loads(target.read_text())
+        history = saved.get("revisions", {})
+        retain_capture(history, saved.get("current"), saved["checked_at"])
         previous = {s["label"] for s in saved["seasons"]}
         prior = saved.get("current")
         if prior and prior["label"] not in {s["label"] for s in seasons}:
@@ -121,6 +160,8 @@ def refresh():
     snapshot = {"checked_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
                 "source_edition": seasons[0]["released"], "count": sum(len(s["weeks"]) for s in seasons),
                 "areas": config["areas"], "viruses": config["viruses"], "seasons": seasons, "current":current}
+    retain_capture(history, current, snapshot["checked_at"])
+    snapshot["revisions"] = history
     target.parent.mkdir(exist_ok=True)
     with tempfile.NamedTemporaryFile("w", dir=target.parent, delete=False) as output:
         json.dump(snapshot, output, ensure_ascii=False, separators=(",", ":"))

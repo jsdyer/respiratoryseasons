@@ -98,3 +98,14 @@ tr:focus{outline:2px solid #006856;outline-offset:-2px;background:#e6f4ec}
 .comparisons p {margin:.1rem 0}
 .comparisons span {font-size:.95rem;color:#21483b}
 @media(max-width:36rem){.latest-panel strong{display:block}.comparisons{gap:.35rem}}
+
+#revisions{background:#f1f7f4;border:1px solid #aec8bc;border-radius:9px;padding:clamp(.75rem,2vw,1.3rem);margin:1rem 0;scroll-margin-top:1rem}
+#revisions h3{margin:0 0 .8rem}
+#revisions select,#revisions label{width:100%;min-width:0;max-width:100%;font-size:1rem}
+#revisions p{margin:.4rem 0}
+#revisions .revision-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;margin-bottom:.9rem}
+.revision-grid>div{background:white;border:1px solid #cddcd4;min-width:0;border-radius:6px;padding:.8rem}
+.revision-reading strong{display:block;font-size:1.8rem;font-variant-numeric:tabular-nums;color:#035846;margin-top:.55rem}
+#revisions .revision-change{font-weight:600;font-size:1.06rem;margin:.9rem 0}
+.revision-note{color:#38554b;font-size:.94rem}
+@media(max-width:720px){#revisions .revision-grid{grid-template-columns:minmax(0,1fr)}.revision-grid>div{padding:.6rem}}

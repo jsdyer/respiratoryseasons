@@ -181,6 +181,10 @@ def build(root=ROOT):
             presets = directory_links(prefix,data['areas'] if home else [area])
             examples = [dict(mode="virus",area="Canada",virus="flu",otherVirus="rsv",season=s["label"]) for s in seasons]
             starts = f'<nav class="starts" aria-label="Try a comparison"><a href="{prefix}results/peak-calendar/">Peak dates across Canada →</a>'
+            if "British Columbia" in data["areas"] and "2026-27" in data.get("revisions", {}):
+                link = urlencode({"area":"British Columbia", "virus":"flu", "season":"2026-27", "compare":"2025-26",
+                                  "week":45, "from":"2026-12-06T19:51:27Z", "to":"2026-12-13T02:21:14Z"})
+                starts += f'<a href="{prefix}?{escape(link)}#revisions">Why BC flu positivity fell after revision</a>'
             if current and "sarscov2" in data["viruses"]:
                 link=urlencode(dict(area=area,virus="sarscov2",season=current["label"],compare=seasons[0]["label"],period="matched"))
                 starts += f'<a href="{prefix}?{escape(link)}#results">Latest COVID-19 · {escape(area)}</a>'
@@ -193,7 +197,7 @@ def build(root=ROOT):
                 starts += latest(prefix, area, 'sarscov2' if home else virus)
             additions = {"SEARCH_TITLE": "When did flu, RSV and COVID-19 peak in Canada?" if home else escape(heading), "TITLE":escape(heading), "DESCRIPTION":escape(description),
                          "TOOL_ID":tool["id"],"SOURCE_URL":tool["source"],"ASSET_PREFIX":prefix,
-                         "INTERACTIVE":'<script type="module" src="'+prefix+'app.mjs?v=2"></script>',
+                         "INTERACTIVE":'<script type="module" src="'+prefix+'app.mjs?v=3"></script>',
                          "VISIT_COUNTER":'<script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script>',
                          "COMMITMENTS":'<p data-coolcode-commitments><small>No CoolCode account · No ads · <a href="/about/#our-commitments">How CoolCode works</a></small></p>',
                          "ISSUE_LINK":'<a href="https://coolcode.ca/report/?tool=respiratoryseasons">Report an issue</a>',

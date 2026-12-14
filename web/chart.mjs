@@ -136,10 +136,11 @@ export function chart(series, mode, week, changed) {
   const observer=new ResizeObserver(draw);
   observer.observe(graph);
   select(index,false);
-  return {box,disconnect:()=>observer.disconnect(),inspect(week){
+  return {box,disconnect:()=>observer.disconnect(),get selected(){return weeks[index].week;},inspect(week,scroll=true){
     const i=weeks.findIndex(w=>w.week===week);
     if(i<0) return;
     select(i);
+    if (!scroll) return;
     slider.focus({preventScroll:true});
     graph.scrollIntoView({block:'start'});
   }};
