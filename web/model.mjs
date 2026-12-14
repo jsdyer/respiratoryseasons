@@ -90,3 +90,18 @@ export function throughLatest(series) {
     return {...s,rows,stats:summary(rows),through:end};
   });
 }
+
+// Resolve one exact surveillance week across all areas in the same release.
+export function weekSnapshot(data,edition,week) {
+  const idx=edition.weeks.findIndex(([n])=>n===week);
+  if(idx<0) return null;
+  const date=edition.weeks[idx][1];
+  const before=edition.weeks[idx-1]?.[1];
+  const adjacent=before && Date.parse(date)-Date.parse(before)===7*86400000;
+  return {date,week,rows:data.areas.map(area=>({area,items:Object.entries(data.viruses).map(([virus,name])=>{
+    const rows=weekly(edition,area,virus);
+    const now=rows[idx],previous=adjacent?rows[idx-1]:null;
+    const change=now.percent!=null && previous?.percent!=null?now.percent-previous.percent:null;
+    return {...now,virus,name,previous,change};
+  })}))};
+}

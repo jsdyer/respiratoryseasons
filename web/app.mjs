@@ -1,4 +1,4 @@
-import {comparisons, summary, orderedWeeks, adjacentSeason, recentComparison, throughLatest} from './model.mjs?v=2';
+import {weekSnapshot, comparisons, summary, orderedWeeks, adjacentSeason, recentComparison, throughLatest} from './model.mjs?v=3';
 import {chart, el} from './chart.mjs?v=3';
 import {revisionPanel} from './revision-panel.mjs';
 
@@ -94,6 +94,76 @@ function recentPanel(series, plot) {
   return panel;
 }
 
+function regionPanel(data,first,plot) {
+  const panel=el('section',null,'region-panel');
+  panel.id='regions';
+  const heading=el('h3');
+  const choose=el('select');
+  choose.setAttribute('aria-label','Week for all regions');
+  for(const {week,date} of first.rows) choose.add(new Option('Week '+week+' · '+date,week));
+  choose.onchange=()=>plot.inspect(Number(choose.value),false);
+  const controls=el('div',null,'region-controls');
+  const more=el('button','Show all regions');
+  more.type='button';
+  const grid=el('div');
+  grid.id='regional-readings';
+  const link=el('a','Link to this week');
+  const source=el('a','PHAC laboratory data');
+  source.href=first.edition.source;
+  let expanded=location.hash==='#regions';
+  const footer=el('p');
+  footer.append(link,' · ',source);
+  controls.append(choose,more);
+  const intro=el('p','Each card shows the share of tested specimens that were positive. Changes are in percentage points since the previous week. Testing practices vary. These figures cannot tell us how many residents were ill.');
+  const hint=el('small', 'Select a percentage to compare the same virus with '+first.area+'. Selecting '+first.area+' opens its trend against '+(first.area==='Canada'?'another region':'Canada')+'.');
+  panel.append(heading,controls,intro,hint,grid,footer);
+  more.setAttribute('aria-controls',grid.id);
+  more.onclick=()=>{expanded=!expanded;show(plot.selected);};
+  function show(week){
+    const snapshot=weekSnapshot(data,first.edition,week);
+    grid.replaceChildren();
+    heading.textContent='Three viruses in one week · '+first.season+(first.edition.partial?' · Provisional':'');
+    choose.value=String(week);
+    more.textContent=expanded?'Show only '+first.area:'Show all regions';
+    more.setAttribute('aria-expanded',String(expanded));
+    if(!snapshot){
+      grid.append(el('p','Week '+week+' is outside the first season’s available weeks. Choose another week.'));
+      link.hidden=true;
+      return;
+    }
+    link.hidden=false;
+    const q=new URLSearchParams({area:first.area,season:first.season,virus:first.virus,week});
+    link.href='?'+q+'#regions';
+    const selected=snapshot.rows.find(row=>row.area===first.area);
+    const rows=[selected,...(expanded?snapshot.rows.filter(row=>row!==selected):[])];
+    for(const row of rows){
+      const heading=el('h4',row.area+' · '+snapshot.date);
+      const rowGrid=el('div',null,'week-values');
+      for(const r of row.items){
+        const card=el('div',null,'week-item');
+        card.append(el('b',r.name));
+        if(r.percent==null){
+          card.append(el('span',!r.reported?'No report':r.tests===0?'No tests':'Rate unavailable'));
+        }else{
+          const other=row.area!==first.area?first.area:first.area==='Canada'?data.areas.find(a=>a!=='Canada'):'Canada';
+          const trend=el('a',r.percent.toFixed(2)+'%');
+          trend.href='?'+new URLSearchParams({mode:'area',area:row.area,otherArea:other,season:first.season,virus:r.virus,week})+'#trend';
+          trend.setAttribute('aria-label',r.name+' '+r.percent.toFixed(2)+'% · '+row.area+' compared with '+other);
+          card.append(trend);
+        }
+        const change=r.change==null?'No weekly comparison':r.change===0?'Unchanged':
+          (r.change>0?'Up ':'Down ')+(Math.abs(r.change)<.005?'under 0.01':Math.abs(r.change).toFixed(2))+' points';
+        if(r.reported)card.append(el('small',number(r.positive)+' positive / '+number(r.tests)+' tests'));
+        card.append(el('small',change+(r.change==null?'':' from '+r.previous.percent.toFixed(2)+'%')));
+        rowGrid.append(card);
+      }
+      grid.append(heading,rowGrid);
+    }
+  }
+  show(plot.selected);
+  return {panel,show};
+}
+
 let disconnect;
 function render(data, week) {
   const values = Object.fromEntries(new FormData(form));
@@ -122,11 +192,16 @@ function render(data, week) {
   const plot = chart(series,mode,week,selected=>{
     save(selected);
     revisions?.show(selected);
+    regions.show(selected);
   });
+  plot.box.id='trend';
+  const regions=regionPanel(data,series[0],plot);
+  const regionsLink=el('a','See all three viruses for the chart week →');
+  regionsLink.href='#regions';
   const revisions=revisionPanel(data,series,plot,comparisonURL);
   disconnect = plot.disconnect;
   const recent=recentPanel(series,plot);
-  result.replaceChildren(heading,...(recent?[recent]:[]),plot.box,...(revisions?[revisions.panel]:[]),weeklyDetails,el('h2','Highest reported weeks and coverage'),cards);
+  result.replaceChildren(heading,regionsLink,...(recent?[recent]:[]),plot.box,...(revisions?[revisions.panel]:[]),regions.panel,weeklyDetails,el('h2','Highest reported weeks and coverage'),cards);
   const partial=series.find(s=>s.edition.partial);
   status.textContent = (series.length===1 ? 'Both selections are the same. Change one to add a second line. ' : '') + (partial ? 'Provisional through '+partial.rows.at(-1).date+'. The highest week so far can change. ' : '') + 'Checked '+data.checked_at.slice(0,10)+'. PHAC may revise the figures between weekly checks.';
 }
@@ -164,6 +239,7 @@ async function start() {
   const snapshot=document.querySelector('.recent');
   if(snapshot) snapshot.hidden=true;
   if (url.hash==='#revisions') document.getElementById('revisions')?.scrollIntoView();
+  if (['#regions','#trend'].includes(url.hash)) document.querySelector(url.hash)?.scrollIntoView();
   if (url.hash==='#results') result.scrollIntoView();
   form.addEventListener('change', event => {
     if(event.target===primary) pair();

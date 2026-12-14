@@ -61,3 +61,15 @@ test('matching crosses New Year and uses calendar dates for changes',()=>{
   assert.equal(recentComparison([a,b]).four,undefined);
   assert.equal(recentComparison([b]),null);
 });
+
+import {weekSnapshot} from '../web/model.mjs';
+test('regional panel requires the exact week and valid tests seven days apart',()=>{
+  const data={areas:['A','B'],viruses:{flu:'Influenza',rsv:'RSV'}};
+  const season={weeks:[[52,'2023-12-30'],[1,'2024-01-06'],[3,'2024-01-20']],values:{A:{flu:[[1,10],[0,3],[7,11]],rsv:[[0,0],[1,2]]}}};
+  assert.equal(weekSnapshot(data,season,2),null);
+  const rows=weekSnapshot(data,season,1).rows;
+  assert.equal(rows[0].items[0].change,-10);
+  assert.equal(rows[0].items[1].change,null);
+  assert.equal(rows[1].items[1].reported,false);
+  assert.equal(weekSnapshot(data,season,3).rows[0].items[0].change,null);
+});

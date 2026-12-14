@@ -109,3 +109,13 @@ tr:focus{outline:2px solid #006856;outline-offset:-2px;background:#e6f4ec}
 #revisions .revision-change{font-weight:600;font-size:1.06rem;margin:.9rem 0}
 .revision-note{color:#38554b;font-size:.94rem}
 @media(max-width:720px){#revisions .revision-grid{grid-template-columns:minmax(0,1fr)}.revision-grid>div{padding:.6rem}}
+
+.region-panel{background:#eaf2ef;padding:clamp(.8rem,2vw,1.4rem);margin-block:1.5rem;border-radius:.7rem;scroll-margin-top:1rem}
+.region-panel h3{margin:0 0 .7rem}.region-panel h4{margin:1rem 0 .35rem}
+.region-controls{display:flex;flex-wrap:wrap;gap:.6rem}
+.region-controls>*{max-width:100%;min-width:0}
+.week-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem}
+.week-item{display:grid;align-content:start;background:#fff;border:1px solid #c0d5cc;border-radius:.4rem;padding:.8rem;gap:.2rem;overflow-wrap:anywhere}
+.week-item a,.week-item span{font-size:1.26rem;font-weight:700}
+.week-item small{color:#374f58}
+@media(max-width:660px){.week-values{grid-template-columns:1fr}.week-item{grid-template-columns:1fr auto}.week-item small{grid-column:1/-1}.week-item span{font-size:1rem}}

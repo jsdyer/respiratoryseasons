@@ -34,6 +34,16 @@ def main():
                 for width, label in [(1280,"desktop"), (320,"mobile")]:
                     page = browser.new_page(viewport={"width":width,"height":880})
                     page.on("pageerror",lambda e: errors.append(str(e)))
+                    page.goto(base+"?area=British+Columbia&season=2026-27&virus=flu&week=48#regions")
+                    page.wait_for_selector("#regional-readings h4")
+                    assert page.locator(".week-values").count()==14
+                    assert page.locator(".week-values").first.locator(".week-item").count()==3
+                    assert "2026-12-05" in page.locator("#regional-readings h4").first.inner_text()
+                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                    page.locator(".week-values").nth(1).locator("a").first.click()
+                    page.wait_for_selector("#trend")
+                    assert page.locator('[name=otherArea]').input_value()=="British Columbia"
+                    assert "week=48" in page.url
                     page.goto(base)
                     page.locator("form").wait_for()
                     assert "Canada" in page.locator("#result-heading").inner_text()
