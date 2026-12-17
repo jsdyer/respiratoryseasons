@@ -98,6 +98,8 @@ def result(seasons, area, virus, label):
 def build(root=ROOT):
     tool = metadata(root)
     data = json.loads((root / "web/data/index.json").read_text())
+    from hospital import verify
+    verify(data["hospital"])
     config = json.loads((root / "config.json").read_text())
     seasons = data["seasons"][:2]
     if len(seasons) < 2:
@@ -197,7 +199,7 @@ def build(root=ROOT):
                 starts += latest(prefix, area, 'sarscov2' if home else virus)
             additions = {"SEARCH_TITLE": "When did flu, RSV and COVID-19 peak in Canada?" if home else escape(heading), "TITLE":escape(heading), "DESCRIPTION":escape(description),
                          "TOOL_ID":tool["id"],"SOURCE_URL":tool["source"],"ASSET_PREFIX":prefix,
-                         "INTERACTIVE":'<script type="module" src="'+prefix+'app.mjs?v=3"></script>',
+                         "INTERACTIVE":'<script type="module" src="'+prefix+'app.mjs?v=4"></script>',
                          "VISIT_COUNTER":'<script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script>',
                          "COMMITMENTS":'<p data-coolcode-commitments><small>No CoolCode account · No ads · <a href="/about/#our-commitments">How CoolCode works</a></small></p>',
                          "ISSUE_LINK":'<a href="https://coolcode.ca/report/?tool=respiratoryseasons">Report an issue</a>',

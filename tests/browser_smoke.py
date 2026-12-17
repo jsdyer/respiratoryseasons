@@ -52,7 +52,7 @@ def main():
                     page.get_by_label("Virus",exact=True).select_option("rsv")
                     assert "RSV test positivity in Nova Scotia" in page.locator("#results").inner_text()
                     page.locator("summary").click()
-                    assert page.locator("tbody tr").count() >= 52
+                    assert page.locator(".week-table tbody tr").count() >= 52
                     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                     page.screenshot(path=str(screenshots / f"{label}.png"))
                     page.reload()
@@ -105,7 +105,7 @@ def main():
                         page.wait_for_selector(".curve")
                         assert page.locator('select[name=period]').input_value()=='matched'
                         assert "highest through week" in page.inner_text(".cards")
-                        assert "Outside this snapshot" not in page.locator("tbody").text_content()
+                        assert "Outside this snapshot" not in page.locator(".week-table tbody").text_content()
                         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                         assert "Provisional through" in page.locator("#status").inner_text()
                         assert "highest so far" in page.locator(".cards").inner_text()
@@ -147,6 +147,20 @@ def main():
                     page.wait_for_selector('#revision-from')
                     assert page.locator('#revision-series').input_value()=='1'
                     assert page.locator('#revision-week').input_value()=='45'
+                    page.goto(base+'?area=Canada&virus=rsv&season=2026-27&week=48#hospital')
+                    page.wait_for_selector('#hospital .hospital-cards')
+                    assert '2026-12-05' in page.locator('#hospital').inner_text()
+                    assert page.locator('.hospital-cards b').count()==2
+                    page.locator('#hospital summary').click()
+                    assert 'hospitals in this reporting group' in page.locator('#hospital').inner_text()
+                    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                    page.select_option('select[name=area]','Alberta')
+                    assert not page.locator('#hospital .hospital-cards').count()
+                    page.locator('#hospital a').click()
+                    page.wait_for_selector('#hospital .hospital-cards')
+                    assert 'area=Canada' in page.url and 'virus=rsv' in page.url
+                    page.select_option('select[name=virus]','flu')
+                    assert page.locator('.hospital-cards b').count()==3
                     page.close()
                 js_off = browser.new_page(java_script_enabled=False)
                 js_off.goto(base + "results/nova-scotia-rsv-peaks/")

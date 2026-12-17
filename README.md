@@ -3,6 +3,8 @@
 [Compare Canadian influenza, RSV and COVID-19 seasons](https://coolcode.ca/respiratoryseasons/). The tool opens with national influenza positivity for the newest two surveillance seasons, including the provisional season when available. Change the area, virus or season to see reported counts, the denominator and the week ending date. The [peak calendar](https://coolcode.ca/respiratoryseasons/results/peak-calendar/) shows all three viruses across Canada. It and the provincial, territorial and national reports work without JavaScript.
 
 <!-- coolcode:guide -->
+Choose Canada and a week. Compare positive tests with hospital patients per 1,000 admissions. Open Recent weeks to see each source’s reporting dates.
+
 Select a chart week and see influenza, RSV and COVID-19 together. Show all regions to compare the same week nationwide. Each rate opens both regional trends on that week, with test counts and the change in percentage points.
 
 Open COVID-19 to compare the latest reported week with one week earlier, four weeks earlier and the same surveillance week last season. The chart starts on the latest provisional week. Changing Season selects the preceding season when available. Use Compare with to choose a different year. Under Time shown, limit both curves and their highs to the weeks reached this season. Try flu versus RSV in Canada. RSV test positivity peaked first in 2024–25 and influenza peaked first in 2025–26. Select a peak or move the week slider to see the tests behind each percentage. Open the peak calendar to compare provinces and territories. Changes in testing and laboratory participation affect comparisons.
@@ -12,6 +14,14 @@ Open the BC influenza revision example. Compare the same week in two saved copie
 ## Compare places on one date
 
 [Explore all three viruses for December 5, 2026](https://coolcode.ca/respiratoryseasons/?area=British+Columbia&season=2026-27&virus=flu&week=48#regions). The panel follows the first season on the chart. It uses a single PHAC edition. The weekly change subtracts the unrounded rate exactly seven days earlier. Missing results and zero tests leave comparisons unavailable. Selecting a rate opens the pair of curves on that week. Regions can differ in whom they test and which labs report. The national row includes regional reporting and should never be added to those counts.
+
+## Do the two signals agree?
+
+[Compare a week of Canadian RSV reporting](https://coolcode.ca/respiratoryseasons/?area=Canada&virus=rsv&season=2026-27&week=48#hospital). The first line on the chart sets the virus and season. A regional selection offers a link to the national comparison.
+
+The [PHAC hospital surveillance report, Figure 1](https://health-infobase.canada.ca/cnisp/viral-respiratory-infections.html) covers patients with respiratory infections per 1,000 patient admissions, all ages. Participating hospitals do not represent all Canadian hospitals. Each Sunday in the hospital data maps to the following Saturday in laboratory surveillance. The comparison requires exact consecutive dates in the selected season. It keeps influenza A and B separate. The two sources have different populations, release schedules and denominators. Changes use unrounded rates. Missing results stay missing.
+
+During each refresh, scripts/hospital.py checks dates, reporting groups, virus names, week continuity, finite rates, coverage and a fingerprint. The previous verified hospital file survives a failed fetch with a visible warning. The build checks the retained file again.
 
 ## Data and calculations
 

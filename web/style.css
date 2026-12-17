@@ -119,3 +119,13 @@ tr:focus{outline:2px solid #006856;outline-offset:-2px;background:#e6f4ec}
 .week-item a,.week-item span{font-size:1.26rem;font-weight:700}
 .week-item small{color:#374f58}
 @media(max-width:660px){.week-values{grid-template-columns:1fr}.week-item{grid-template-columns:1fr auto}.week-item small{grid-column:1/-1}.week-item span{font-size:1rem}}
+#results .week-links{display:flex;flex-wrap:wrap;gap:.5rem 1.6rem}
+.hospital-panel{background:#e8eff5;min-width:0;overflow-wrap:anywhere}
+.hospital-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.8rem;margin-top:.8rem}
+.hospital-cards>div{padding:.9rem;background:#fff;display:grid;align-content:start;gap:.25rem;border-radius:.5rem;border-top:4px solid #335c82}
+.hospital-cards>div:first-child{border-color:#006856}
+.hospital-cards b{font-size:1.6rem;line-height:1.2;font-variant-numeric:tabular-nums}
+.hospital-cards span{font-weight:600;margin-top:.5rem}
+.hospital-panel button{margin-top:.8rem}
+.hospital-panel .weeks{overflow:auto;overflow-wrap:normal}
+.hospital-panel table{min-width:28rem}

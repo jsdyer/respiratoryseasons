@@ -1,7 +1,7 @@
 {
   "id": "respiratoryseasons",
   "title": "Respiratory Seasons",
-  "description": "Compare flu, RSV and COVID-19 test positivity in all ten provinces and three territories. Inspect weekly detections and tests, or compare peaks in completed seasons.",
+  "description": "Compare flu, RSV and COVID-19 lab trends across Canada. Match each week with PHAC hospital reports or explore peaks in earlier seasons.",
   "category": "explorers",
   "tags": [
     "health",
@@ -15,7 +15,9 @@
     "flu",
     "COVID-19",
     "coronavirus",
-    "SARS-CoV-2"
+    "SARS-CoV-2",
+    "hospital surveillance",
+    "CNISP"
   ],
   "icon": "activity",
   "url": "/respiratoryseasons/",
@@ -24,7 +26,7 @@
   "access": "browser",
   "data_info": {
     "mode": "snapshot",
-    "detail": "PHAC FluWatch+ laboratory reports by province and territory. Completed seasons use archived releases. A separately dated snapshot shows newer weeks when available.",
+    "detail": "PHAC FluWatch+ laboratory reports by province and territory. Completed seasons use archived releases. A separately dated snapshot shows newer weeks when available. National hospital rates come from PHAC’s separately dated CNISP reports.",
     "cadence": "Weekly",
     "probes": [
       {

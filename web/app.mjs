@@ -1,3 +1,4 @@
+import {hospitalPanel} from './hospital.mjs';
 import {weekSnapshot, comparisons, summary, orderedWeeks, adjacentSeason, recentComparison, throughLatest} from './model.mjs?v=3';
 import {chart, el} from './chart.mjs?v=3';
 import {revisionPanel} from './revision-panel.mjs';
@@ -180,8 +181,8 @@ function render(data, week) {
   const series=!period.closest('label').hidden && period.value==='matched' ? throughLatest(full) : full;
   const cards = el('div', null, 'cards');
   series.forEach(s => cards.append(card(s,s.rows)));
-  const weeklyDetails = el('details');
-  weeklyDetails.open = result.querySelector('details')?.open || false;
+  const weeklyDetails = el('details',null,'week-table');
+  weeklyDetails.open = result.querySelector('details.week-table')?.open || false;
   const wrap = el('div', null, 'weeks');
   wrap.append(weeklyTable(series, series.map(s=>s.rows)));
   weeklyDetails.append(el('summary','Compare weekly counts and dates'), wrap);
@@ -193,15 +194,21 @@ function render(data, week) {
     save(selected);
     revisions?.show(selected);
     regions.show(selected);
+    hospital.show(selected);
   });
   plot.box.id='trend';
   const regions=regionPanel(data,series[0],plot);
+  const hospital=hospitalPanel(data,series[0],plot,comparisonURL);
+  const links=el('div',null,'week-links');
+  const hospitalLink=el('a','Compare with hospital reports →');
+  hospitalLink.href='#hospital';
   const regionsLink=el('a','See all three viruses for the chart week →');
   regionsLink.href='#regions';
+  links.append(regionsLink,hospitalLink);
   const revisions=revisionPanel(data,series,plot,comparisonURL);
   disconnect = plot.disconnect;
   const recent=recentPanel(series,plot);
-  result.replaceChildren(heading,regionsLink,...(recent?[recent]:[]),plot.box,...(revisions?[revisions.panel]:[]),regions.panel,weeklyDetails,el('h2','Highest reported weeks and coverage'),cards);
+  result.replaceChildren(heading,links,...(recent?[recent]:[]),plot.box,hospital.panel,...(revisions?[revisions.panel]:[]),regions.panel,weeklyDetails,el('h2','Highest reported weeks and coverage'),cards);
   const partial=series.find(s=>s.edition.partial);
   status.textContent = (series.length===1 ? 'Both selections are the same. Change one to add a second line. ' : '') + (partial ? 'Provisional through '+partial.rows.at(-1).date+'. The highest week so far can change. ' : '') + 'Checked '+data.checked_at.slice(0,10)+'. PHAC may revise the figures between weekly checks.';
 }
@@ -239,7 +246,7 @@ async function start() {
   const snapshot=document.querySelector('.recent');
   if(snapshot) snapshot.hidden=true;
   if (url.hash==='#revisions') document.getElementById('revisions')?.scrollIntoView();
-  if (['#regions','#trend'].includes(url.hash)) document.querySelector(url.hash)?.scrollIntoView();
+  if (['#regions','#trend','#hospital'].includes(url.hash)) document.querySelector(url.hash)?.scrollIntoView();
   if (url.hash==='#results') result.scrollIntoView();
   form.addEventListener('change', event => {
     if(event.target===primary) pair();

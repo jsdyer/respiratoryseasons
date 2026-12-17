@@ -146,6 +146,7 @@ def refresh():
     current = provisional(fetch(CURRENT),config,archive)
     target = ROOT / "web/data/index.json"
     history = {}
+    saved = {}
     if target.exists():
         saved = json.loads(target.read_text())
         history = saved.get("revisions", {})
@@ -162,6 +163,15 @@ def refresh():
                 "areas": config["areas"], "viruses": config["viruses"], "seasons": seasons, "current":current}
     retain_capture(history, current, snapshot["checked_at"])
     snapshot["revisions"] = history
+    from hospital import collect, verify
+    try:
+        snapshot["hospital"] = collect(fetch, saved.get("hospital"))
+    except (OSError, ValueError, KeyError, TypeError, ArithmeticError) as exc:
+        if not saved.get("hospital"):
+            raise
+        verify(saved["hospital"])
+        snapshot["hospital"] = dict(saved["hospital"], stale=True)
+        print("::warning::Retained prior hospital report after failed validation:", type(exc).__name__)
     target.parent.mkdir(exist_ok=True)
     with tempfile.NamedTemporaryFile("w", dir=target.parent, delete=False) as output:
         json.dump(snapshot, output, ensure_ascii=False, separators=(",", ":"))
