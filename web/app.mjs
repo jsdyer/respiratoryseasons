@@ -1,6 +1,6 @@
 import {hospitalPanel} from './hospital.mjs';
 import {weekSnapshot, comparisons, summary, orderedWeeks, adjacentSeason, recentComparison, throughLatest} from './model.mjs?v=3';
-import {chart, el} from './chart.mjs?v=3';
+import {chart, el} from './chart.mjs?v=5';
 import {revisionPanel} from './revision-panel.mjs';
 
 const form = document.querySelector('#filters');
@@ -165,6 +165,15 @@ function regionPanel(data,first,plot) {
   return {panel,show};
 }
 
+// Keep the generated links and site notices intact on updates and without scripting.
+const examples = el('aside', null, 'examples');
+examples.id = 'examples';
+examples.append(el('h3', 'Try a comparison'));
+const swap = el('button', 'Swap');
+swap.type = 'button';
+swap.className = 'swap';
+const pairs = {season:['season','compare','seasons'], area:['area','otherArea','places'], virus:['virus','otherVirus','viruses']};
+
 let disconnect;
 function render(data, week) {
   const values = Object.fromEntries(new FormData(form));
@@ -172,12 +181,33 @@ function render(data, week) {
   for (const [name,show] of [['compare','season'],['otherArea','area'],['otherVirus','virus']]) {
     form.elements[name].closest('label').hidden = mode !== show;
   }
+  const [a,b,subject] = pairs[mode];
+  swap.textContent = '⇄ Swap '+subject;
+  swap.disabled = values[a] === values[b];
   const full = comparisons(data,values);
   const current=full.find(s=>s.edition.partial);
   const period=form.elements.period;
   period.closest('label').hidden=!current || full.length<2 || mode!=='season';
   const cutoff=current?.rows.at(-1)?.week;
   period.options[1].textContent=current?'Through week '+cutoff+' in both seasons':'Through the latest week';
+  for(const field of form.querySelectorAll('select')){
+    field.title=field.selectedOptions[0]?.textContent||'';
+  }
+  // Keep the full provisional date in the status and picker title. Closed
+  // selectors on narrow phones otherwise cut it off in the middle of a word.
+  if(data.current?.partial){
+    for(const field of [form.elements.season,form.elements.compare]){
+      const option=[...field.options].find(o=>o.value===data.current.label);
+      if(!option) continue;
+      if(option.selected){
+        option.label=option.value+' *';
+        field.setAttribute('aria-describedby','status');
+      }else{
+        option.removeAttribute('label');
+        field.removeAttribute('aria-describedby');
+      }
+    }
+  }
   const series=!period.closest('label').hidden && period.value==='matched' ? throughLatest(full) : full;
   const cards = el('div', null, 'cards');
   series.forEach(s => cards.append(card(s,s.rows)));
@@ -208,9 +238,16 @@ function render(data, week) {
   const revisions=revisionPanel(data,series,plot,comparisonURL);
   disconnect = plot.disconnect;
   const recent=recentPanel(series,plot);
-  result.replaceChildren(heading,links,...(recent?[recent]:[]),plot.box,hospital.panel,...(revisions?[revisions.panel]:[]),regions.panel,weeklyDetails,el('h2','Highest reported weeks and coverage'),cards);
+  const explore = el('a','Examples');
+  explore.href = '#examples';
+  const jump = el('a','Chart');
+  jump.href = '#trend';
+  links.prepend(jump, explore);
+  const view=el('div',null,'spread');
+  view.append(plot.box,examples);
+  result.replaceChildren(heading,links,view,...(recent?[recent]:[]),hospital.panel,...(revisions?[revisions.panel]:[]),regions.panel,weeklyDetails,el('h2','Highest reported weeks and coverage'),cards);
   const partial=series.find(s=>s.edition.partial);
-  status.textContent = (series.length===1 ? 'Both selections are the same. Change one to add a second line. ' : '') + (partial ? 'Provisional through '+partial.rows.at(-1).date+'. The highest week so far can change. ' : '') + 'Checked '+data.checked_at.slice(0,10)+'. PHAC may revise the figures between weekly checks.';
+  status.textContent = (series.length===1 ? 'Both selections are the same. Change one to add a second line. ' : '') + (partial ? '* Provisional through '+partial.rows.at(-1).date+'. The highest week so far can change. ' : '') + 'Checked '+data.checked_at.slice(0,10)+'. PHAC may revise the figures between weekly checks.';
 }
 
 function comparisonURL(week) {
@@ -242,11 +279,22 @@ async function start() {
   const pair=()=>{secondary.value=adjacentSeason([...primary.options].map(o=>o.value),primary.value);};
   if (![...secondary.options].some(o=>o.value===url.searchParams.get('compare'))) pair();
   render(data,Number(url.searchParams.get('week'))||null);
+  examples.append(document.querySelector('.starts'), document.querySelector('.notes'));
+  const mobileJump=el('a','View chart ↓','chart-jump');
+  mobileJump.href='#trend';
+  form.append(swap,mobileJump);
   form.hidden = false;
+  swap.onclick=()=>{
+    const [first,second] = pairs[form.elements.mode.value];
+    const a=form.elements[first], b=form.elements[second];
+    [a.value,b.value]=[b.value,a.value];
+    // Notify the secondary picker to avoid resetting its selection to an adjacent season.
+    b.dispatchEvent(new Event('change',{bubbles:true}));
+  };
   const snapshot=document.querySelector('.recent');
   if(snapshot) snapshot.hidden=true;
   if (url.hash==='#revisions') document.getElementById('revisions')?.scrollIntoView();
-  if (['#regions','#trend','#hospital'].includes(url.hash)) document.querySelector(url.hash)?.scrollIntoView();
+  if (['#regions','#trend','#hospital','#examples'].includes(url.hash)) document.querySelector(url.hash)?.scrollIntoView();
   if (url.hash==='#results') result.scrollIntoView();
   form.addEventListener('change', event => {
     if(event.target===primary) pair();

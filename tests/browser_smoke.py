@@ -48,6 +48,19 @@ def main():
                     page.locator("form").wait_for()
                     assert "Canada" in page.locator("#result-heading").inner_text()
                     assert page.locator(".cards article").count() == 2
+                    assert page.locator('#filters').bounding_box()['y'] < 540
+                    assert page.locator('.examples .starts a').count() > 1
+                    season = page.locator('[name=season]')
+                    compare = page.locator('[name=compare]')
+                    pair = (season.input_value(), compare.input_value())
+                    if 'Provisional through' in page.locator('#status').inner_text():
+                        assert season.locator('option:checked').evaluate('o=>o.label') == pair[0]+' *'
+                        assert 'provisional through' in season.get_attribute('title')
+                    page.locator('#filters .swap').click()
+                    assert (compare.input_value(), season.input_value()) == pair
+                    assert 'season=' + pair[1] in page.url
+                    page.locator('#filters .swap').click()
+                    assert (season.input_value(), compare.input_value()) == pair
                     page.get_by_label("Area",exact=True).select_option("Nova Scotia")
                     page.get_by_label("Virus",exact=True).select_option("rsv")
                     assert "RSV test positivity in Nova Scotia" in page.locator("#results").inner_text()
@@ -71,6 +84,9 @@ def main():
                     assert "2026-02-14" in page.locator(".readings").inner_text()
                     page.locator('input[type=range]').press("ArrowRight")
                     assert "2026-02-21" in page.locator(".readings").inner_text()
+                    for rate, reading in zip(page.locator('.selected-rate').all(), page.locator('.readings b').all()):
+                        assert reading.inner_text() in rate.inner_text()
+                        assert page.locator('.scrub strong').inner_text() in rate.inner_text()
                     page.get_by_text("Find this week in the table").click()
                     assert "2026-02-21" in page.locator("tr:focus").inner_text()
                     page.locator(".starts a").first.click()
@@ -82,6 +98,10 @@ def main():
                     page.locator('select[name=area]').select_option('British Columbia')
                     page.locator('select[name=otherArea]').select_option('Nova Scotia')
                     page.locator('select[name=season]').select_option('2024-25')
+                    assert "3 weeks before Nova Scotia" in page.locator(".plot").inner_text()
+                    page.locator('#filters .swap').click()
+                    assert page.locator('[name=area]').input_value() == 'Nova Scotia'
+                    assert page.locator('[name=otherArea]').input_value() == 'British Columbia'
                     assert "3 weeks before Nova Scotia" in page.locator(".plot").inner_text()
                     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                     page.goto(base+"results/canada-covid-19-peaks/")

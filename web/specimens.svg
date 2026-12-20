@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 570 225" fill="none">
+  <defs>
+    <pattern id="grid" width="17" height="17" patternUnits="userSpaceOnUse">
+      <path d="M17 0H0V17" stroke="#9cb8d3" stroke-width=".75"/>
+    </pattern>
+    <pattern id="dots" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(22)">
+      <circle cx="2" cy="2" r="1" fill="#0b347e" opacity=".46"/>
+    </pattern>
+    <linearGradient id="paper">
+      <stop stop-color="white" stop-opacity="0"/><stop offset=".23" stop-color="white"/>
+    </linearGradient>
+    <linearGradient id="blue" x2=".76" y2=".9">
+      <stop stop-color="#7ad7e8"/><stop offset=".5" stop-color="#4292da"/><stop offset="1" stop-color="#123686"/>
+    </linearGradient>
+    <linearGradient id="red" x2=".6" y2=".97">
+      <stop stop-color="#ffdf97"/><stop offset=".7" stop-color="#fa8062"/><stop offset="1" stop-color="#cb4a45"/>
+    </linearGradient>
+    <linearGradient id="teal" x2=".73" y2=".95">
+      <stop stop-color="#c2f5dc"/><stop offset=".55" stop-color="#5ac8c1"/><stop offset="1" stop-color="#00848c"/>
+    </linearGradient>
+    <mask id="wash"><rect width="570" height="225" fill="url(#paper)"/></mask>
+    <g id="spoke">
+      <path d="M-2 -67L-3 -80q-4 -2 -4 -6c0 -5 4 -7 7 -7s7 2 7 7q0 4 -4 6L2 -67Z" fill="currentColor"/>
+      <circle cx="-1" cy="-87" r="3.5" fill="#c0ecfc"/>
+      <path d="M6 -70L7 -78" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>
+    </g>
+    <g id="spokes">
+      <use xlink:href="#spoke"/><use xlink:href="#spoke" transform="rotate(12)"/>
+      <use xlink:href="#spoke" transform="rotate(24)"/><use xlink:href="#spoke" transform="rotate(36)"/>
+      <use xlink:href="#spoke" transform="rotate(48)"/>
+    </g>
+    <g id="petal">
+      <circle cy="-53" r="9" fill="currentColor"/>
+      <circle cx="-1" cy="-55" r="5" fill="white" fill-opacity=".4"/>
+    </g>
+    <g id="petals">
+      <use xlink:href="#petal"/><use xlink:href="#petal" transform="rotate(20)"/><use xlink:href="#petal" transform="rotate(40)"/>
+    </g>
+    <g id="halo">
+      <use xlink:href="#petals"/><use xlink:href="#petals" transform="rotate(60)"/>
+      <use xlink:href="#petals" transform="rotate(120)"/><use xlink:href="#petals" transform="rotate(180)"/>
+      <use xlink:href="#petals" transform="rotate(240)"/><use xlink:href="#petals" transform="rotate(300)"/>
+    </g>
+    <g id="protein" stroke="#043970" stroke-width="2">
+      <circle r="6" fill="#b7f1ef"/><circle r="2" fill="#043970" stroke="none"/>
+    </g>
+    <g id="grain" fill="#fff" opacity=".65">
+      <circle r="2" cx="9" cy="-13"/><circle r="1" cx="2" cy="-10"/><circle r="3" cx="-7" cy="-16"/>
+      <circle r="2.5" cx="8" cy="5"/><circle r="1.7" cx="-12" cy="9"/><circle r="1" cx="-5" cy="-5"/>
+    </g>
+    <g id="aim" stroke="#40648b" opacity=".8"><path d="M-6 0H6M0 -6V6"/></g>
+  </defs>
+  <g mask="url(#wash)">
+    <rect width="570" height="225" fill="url(#grid)"/>
+    <circle cx="300" cy="112" r="104" stroke="#7397bc"/>
+    <circle cx="300" cy="112" r="129" stroke="#7397bc" stroke-dasharray="1.3 6" stroke-width="5"/>
+    <path d="M3 112H570 M300 0V225" stroke="#7190b5" stroke-dasharray="4 4"/>
+    <path d="M72 165H135L177 123 M356 62L390 28H449 M440 160L459 187H535" stroke="#23537a"/>
+  </g>
+  <use xlink:href="#aim" x="73" y="165"/><use xlink:href="#aim" x="451" y="28"/><use xlink:href="#aim" x="536" y="187"/>
+  <g transform="translate(147 77) rotate(-25)" color="#cb5352">
+    <use xlink:href="#halo"/>
+    <circle r="48" fill="url(#red)" stroke="#b33c49" stroke-width="2"/>
+    <circle r="46" fill="url(#dots)" opacity=".5"/>
+    <circle r="39" stroke="#fff0dc" stroke-dasharray="1 4" stroke-width="4"/>
+    <g stroke="#9f333d" stroke-width="4" stroke-linecap="round">
+      <path d="M-20 18V-10q0-20 15-20T10-10V16q0 29-15 15T-6-7 M22-19V15"/>
+    </g>
+    <use xlink:href="#grain" x="-15" y="-8"/>
+  </g>
+  <g transform="translate(300 112) rotate(8)" color="#174fa6">
+    <use xlink:href="#spokes"/><use xlink:href="#spokes" transform="rotate(60)"/>
+    <use xlink:href="#spokes" transform="rotate(120)"/><use xlink:href="#spokes" transform="rotate(180)"/>
+    <use xlink:href="#spokes" transform="rotate(240)"/><use xlink:href="#spokes" transform="rotate(300)"/>
+    <circle r="72" fill="url(#blue)" stroke="#133c81" stroke-width="3"/>
+    <circle r="68" fill="url(#dots)"/>
+    <circle r="66" stroke="#b4f0fb" stroke-width="2"/>
+    <circle r="59" stroke="#ace9ed" stroke-width="5" stroke-dasharray="1.5 4"/>
+    <path d="M-37 -13c23 -9 21 1 30 -17s36 -16 31 1s-38 1 -36 27s49 6 24 35s-15 -3 -36 -12" stroke="#0c3173" stroke-width="7" stroke-linecap="round"/>
+    <use xlink:href="#protein" x="-36" y="7"/><use xlink:href="#protein" x="21" y="9"/>
+    <use xlink:href="#protein" x="36" y="-19"/><use xlink:href="#protein" x="-26" y="-35"/>
+    <use xlink:href="#protein" x="-17" y="39"/><use xlink:href="#protein" x="32" y="32"/>
+    <use xlink:href="#grain" x="-29" y="-6"/><use xlink:href="#grain" x="13" y="-30"/>
+    <use xlink:href="#grain" x="37" y="5"/><use xlink:href="#grain" x="-5" y="20"/>
+  </g>
+  <g transform="translate(475 117) rotate(-36) scale(1.2 .8)" color="#0a8588">
+    <use xlink:href="#halo"/>
+    <circle r="50" fill="url(#teal)" stroke="#087779" stroke-width="2"/>
+    <circle r="45" fill="url(#dots)"/>
+    <circle r="43" stroke="#defff2" stroke-dasharray="1.5 3" stroke-width="4"/>
+    <path d="M-32 2q0-30 7-24t7 28t7 24t7-28t7-28t7 28t7 28t7-28t7-20" stroke="#066368" stroke-width="4.5" stroke-linecap="round"/>
+    <use xlink:href="#grain" x="-2" y="10"/>
+  </g>
+  <g fill="url(#blue)"><circle cx="208" cy="35" r="5"/><circle cx="143" cy="192" r="9"/><circle cx="472" cy="38" r="3"/><circle cx="550" cy="132" r="6"/></g>
+  <g fill="url(#red)"><circle cx="411" cy="57" r="9"/><circle cx="428" cy="174" r="6"/><circle cx="519" cy="53" r="4"/><circle cx="169" cy="150" r="4"/></g>
+  <g fill="url(#teal)"><circle cx="96" cy="140" r="7"/><circle cx="407" cy="152" r="4"/><circle cx="179" cy="174" r="6"/></g>
+</svg>

@@ -13,7 +13,7 @@ function svg(tag, attrs = {}, text) {
   if (text != null) node.textContent = text;
   return node;
 }
-const colors = ['#006856','#ab491b'];
+const colors = ['#1552ad','#b83f29'];
 const num = n => n == null ? 'missing' : n.toLocaleString('en-CA');
 const rate = row => row?.percent == null ? 'Unavailable' : row.percent.toFixed(2)+'%';
 const action = (text, fn) => {
@@ -35,6 +35,7 @@ export function chart(series, mode, week, changed) {
   }
   box.append(el('p','Share of tested specimens that were positive each week. Select a peak or inspect a week.'));
   const legend = el('div',null,'legend');
+  const atWeek = [];
   const graph = svg('svg',{'aria-hidden':'true',class:'curve'});
   const slider = el('input');
   Object.assign(slider,{type:'range',min:0,max:weeks.length-1,step:1});
@@ -86,7 +87,9 @@ export function chart(series, mode, week, changed) {
       if (Array.from({length:slots+1},(_,k)=>Math.round(k*(weeks.length-1)/slots)).includes(i))
         graph.append(svg('text',{x:x(i),y:237,'text-anchor':'middle'},w.week));
     });
-    graph.append(svg('line',{x1:x(index),x2:x(index),y1:top,y2:bottom,stroke:'#475d65','stroke-dasharray':'3 3'}));
+    const column = Math.max(6,Math.min(28,x(1)-x(0)));
+    graph.append(svg('rect',{x:x(index)-column/2,y:top,width:column,height:bottom-top,fill:'#e3edf9'}),
+      svg('line',{x1:x(index),x2:x(index),y1:top,y2:bottom,stroke:'#1e405f','stroke-dasharray':'3 3'}));
     series.forEach((s,j)=>{
       for (const line of segments(weeks.map(w=>w.rows[j]?.percent))) {
         if (line.length===1) graph.append(marker(line[0][0],j,4));
@@ -108,6 +111,7 @@ export function chart(series, mode, week, changed) {
     details.replaceChildren();
     series.forEach((s,j)=>{
       const r=selected.rows[j];
+      atWeek[j].textContent='Week '+selected.week+' · '+(r && r.percent!=null?rate(r):r?'Unavailable':s.edition.partial?'Outside snapshot':'No such week');
       const record=el('div');
       record.append(el('strong',s.label));
       if (!r) record.append(el('p',s.edition.partial?'Outside this snapshot.':'No such week this season.'));
@@ -125,7 +129,9 @@ export function chart(series, mode, week, changed) {
   }
   series.forEach((s,j)=>{
     const group=el('div');
-    group.append(el('strong',(j?'■  ':'●  ')+s.label));
+    const at=el('span',null,'selected-rate');
+    atWeek.push(at);
+    group.append(el('strong',(j?'■  ':'●  ')+s.label),at);
     for (const p of s.stats.peaks) group.append(action((s.edition.partial?'Highest so far ':s.through?'Highest through week '+s.through+' ':'Peak ')+rate(p)+' · '+p.date,()=>select(weeks.findIndex(w=>w.week===p.week))));
     if (!s.stats.valid) group.append(el('p','No usable percentages.'));
     legend.append(group);
