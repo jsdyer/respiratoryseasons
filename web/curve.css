@@ -1,0 +1,156 @@
+/* The graph, slider and the linked readings use the same two series colours. */
+.plot[data-metric]{
+  --line:#096d73;--guide:#7147ad;--axis:#466072;
+  color:#132e43;background:white;border:1px solid #d1e0e4;border-radius:1rem;
+  padding:clamp(.85rem,2.1vw,1.55rem);scroll-margin-block-start:1rem;min-width:0;
+  font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.4;
+}
+.plot .plot-title{display:flex;align-items:center;justify-content:space-between;gap:.5rem 1rem;flex-wrap:wrap}
+.plot .plot-title h3{font-size:clamp(1rem,1.7vw,1.23rem);line-height:1.25;margin:0;font-weight:700;letter-spacing:-.02em}
+.plot .plot-title button,.plot .scrub button{
+  font:inherit;font-size:.9rem;font-weight:700;line-height:1.15;min-height:42px;
+  border-radius:.65rem;border:1px solid #b0c9cd;background:#fff;color:#095f66;padding:.4rem 1rem;
+}
+.plot .plot-title button{background:#e8f6f5;border-color:#c4e5e4}
+.plot .plot-title button:hover,.plot .scrub button:hover:not(:disabled){background:#d7efef;color:#074c52}
+.plot .scrub button:disabled{opacity:.58;cursor:default}
+.plot .peak-gap{font-size:.94rem;margin:.35rem 0 .2rem;color:var(--axis)}
+.plot .legend,.plot .readings{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));
+  gap:.65rem;margin-top:.8rem;
+}
+.plot .legend>div,.plot .readings>div{
+  --tone:var(--line);--wash:#edf8f7;
+  padding:.7rem 1rem;border-radius:.75rem;background:var(--wash);color:#132e43;
+  border:0;min-width:0;
+}
+.plot .legend>div:nth-child(2),.plot .readings>div:nth-child(2){
+  --tone:var(--guide);--wash:#f6f2fc;background:var(--wash);color:#132e43;
+}
+.plot .legend>div,.plot .legend>div:nth-child(2){
+  display:grid;grid-template-columns:1fr auto;gap:0 .55rem;align-items:center;
+  border:0;line-height:1.25;padding:.65rem .9rem .38rem;
+}
+.plot .legend strong{grid-column:1/-1;font-size:.95rem;display:flex;align-items:center;gap:.6rem;font-weight:700}
+.plot .line-term{white-space:nowrap}
+.plot .line-key{
+  flex:0 0 1.8rem;display:inline-grid;place-content:center;height:3px;
+  background:var(--tone);
+}
+.plot .legend>div+div .line-key{
+  background:repeating-linear-gradient(90deg,var(--tone) 0 6px,transparent 6px 11px);
+}
+.plot .line-key::before{
+  content:"";width:.59rem;height:.59rem;display:block;background:var(--tone);border-radius:50%;
+}
+.plot .legend>div+div .line-key::before{border-radius:.09rem}
+.plot .legend .selected-rate{
+  font-size:clamp(.93rem,1.58vw,1.16rem);font-weight:700;color:var(--tone);
+  line-height:1.32;letter-spacing:-.01em;text-wrap:balance;
+}
+.plot .legend button,.plot .legend .no-high{
+  max-width:none;min-height:42px;justify-self:end;background:transparent;
+  color:var(--tone);border:0;text-align:right;text-wrap:balance;
+  font:inherit;font-weight:700;font-size:.86rem;line-height:1.35;
+  text-underline-offset:.2em;text-decoration-thickness:1px;padding:.2rem 0;
+}
+.plot .legend button{display:flex;flex-wrap:wrap;align-items:center;justify-content:end;text-decoration-line:underline}
+.plot .legend button span+span::before{content:" · ";white-space:pre}
+.plot .legend button:hover:not(:disabled){color:#132e43;background:transparent}
+.plot .legend .no-high{display:flex;align-items:center;color:var(--axis)}
+.plot .curve-wrap{position:relative;margin-top:1rem}
+.plot .curve{
+  display:block;margin:0;width:100%;height:clamp(14rem,24vw,18.5rem);
+  scroll-margin-block-start:1rem;cursor:crosshair;user-select:none;
+}
+.plot .curve text{font-weight:500;font-family:inherit;font-size:12px;fill:var(--axis);font-variant-numeric:tabular-nums}
+.plot .curve .plot-badge{font-weight:700;fill:white}
+.plot .curve-empty{
+  pointer-events:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:max-content;max-width:80%;padding:.6rem;text-align:center;background:white;
+  margin:0;color:var(--axis);font-size:.95rem;
+}
+.plot .curve-tip{
+  position:absolute;pointer-events:none;top:1.8rem;z-index:1;
+  font-size:.84rem;width:max-content;max-width:min(100%,19rem);
+  padding:.8rem 1rem;background:#fff;border:1px solid #c1d5db;border-radius:.6rem;
+  box-shadow:0 5px 17px #132e4321;
+}
+.plot .curve-tip div{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;margin-top:.4rem}
+.plot .curve-tip b{color:var(--line)}
+.plot .curve-tip div+div b{color:var(--guide)}
+.plot input[type=range]{
+  display:block;cursor:pointer;min-height:44px;appearance:none;margin-block:0;
+  background:transparent;accent-color:var(--line);padding:0;border:0;
+}
+.plot input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:4px;background:#c4dadd}
+.plot input[type=range]::-moz-range-track{height:5px;border-radius:4px;background:#c4dadd}
+.plot input[type=range]::-webkit-slider-thumb{
+  appearance:none;background:var(--line);width:18px;height:18px;border-radius:50%;border:2px solid white;
+  box-shadow:0 0 0 1px var(--line),0 0 0 5px #096d7312;margin-top:-6.5px;
+}
+.plot input[type=range]::-moz-range-thumb{
+  background:var(--line);width:14px;height:14px;border-radius:50%;border:2px solid white;
+  box-shadow:0 0 0 1px var(--line),0 0 0 5px #096d7312;
+}
+.plot .scrub{display:flex;align-items:center;justify-content:center;gap:1rem}
+.plot .scrub strong{font-size:1rem;min-width:4.3rem;text-align:center}
+.plot[data-metric]>small{display:block;margin-top:.55rem;font-size:.86rem;color:var(--axis);text-align:center}
+.plot .readings>div,.plot .readings>div:nth-child(2){
+  border:0;background:transparent;border-radius:0;border-top:1px solid #d8e6e8;padding:.84rem .16rem 0;
+}
+.plot .readings>div+div{border-left:1px solid #d8e6e8;padding-left:1rem}
+.plot .readings strong{display:block;font-weight:700;font-size:1rem}
+.plot .readings p{margin:.18rem 0;font-size:.94rem;color:var(--axis)}
+.plot .readings>div b{font-size:1.52rem;font-weight:700;line-height:1.35;color:var(--tone)}
+.plot .readings span{font-size:.95rem}
+.plot .readings a{display:block;width:fit-content;max-width:100%;color:var(--tone);font-size:.87rem;font-weight:700;padding:.36rem 0}
+.plot .readings small{display:block;color:var(--axis);font-size:.84rem;line-height:1.45;margin:0}
+.plot[data-metric]>a{
+  display:inline-block;margin:.6rem 0 0;padding:.5rem 0;color:#075f66;text-underline-offset:.18em;
+  font-size:.94rem;font-weight:700;
+}
+.plot a:hover{color:#132e43}
+@media(max-width:61rem){
+  .plot .legend button{flex-direction:column;align-items:end;justify-content:center}
+  .plot .legend button span+span::before{display:none}
+}
+@media(max-width:46rem){
+  .plot .legend button,.plot .legend .no-high{max-width:8.5rem;font-size:.8rem}
+  .plot .legend>div,.plot .legend>div:nth-child(2){padding:.55rem .7rem .28rem}
+  .plot .legend strong{font-size:.88rem}
+  .plot .legend .selected-rate{font-size:.9rem}
+  .plot .scrub button{font-size:.85rem;padding:.4rem .65rem}
+  .plot .scrub{gap:.5rem}
+  .plot .curve text{font-size:11px}
+}
+@media(max-width:40rem){
+  .plot .legend,.plot .readings{grid-template-columns:minmax(0,1fr);gap:.5rem}
+  .plot .readings>div+div{border-left:none;padding-left:.16rem}
+  .plot .readings>div{padding-top:.65rem}
+  .plot .plot-title{flex-wrap:nowrap}
+  .plot .plot-title button{flex:none;font-size:.84rem;padding:.48rem .7rem}
+  .plot .curve{height:13rem}
+}
+@media(max-width:23rem){
+  .plot[data-metric]{padding:.62rem}
+  .plot .legend button{max-width:7rem}
+  .plot .scrub{gap:.3rem}
+  .plot .scrub button{font-size:.8rem;padding-inline:.4rem}
+  .plot .scrub strong{font-size:.93rem;min-width:4rem}
+}
+@media(forced-colors:active){
+  .plot input[type=range]{appearance:auto}
+  .plot .curve text,.plot .curve .plot-badge{fill:CanvasText}
+  .plot .curve rect{fill:Canvas}
+  .plot .line-key::before{border:2px solid CanvasText}
+}
+@media print{
+  .plot[data-metric]{break-inside:avoid}
+  .plot .scrub,.plot input[type=range],.plot .plot-title button,.plot .curve-empty{
+  pointer-events:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:max-content;max-width:80%;padding:.6rem;text-align:center;background:white;
+  margin:0;color:var(--axis);font-size:.95rem;
+}
+.plot .curve-tip{display:none}
+}

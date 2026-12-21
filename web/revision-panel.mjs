@@ -1,4 +1,4 @@
-import {el} from './chart.mjs?v=3';
+import {el} from './chart.mjs?v=6';
 import {revisionWeeks,difference} from './revisions.mjs';
 
 const fmt = value => value == null ? 'Unavailable' : value.toLocaleString('en-CA');
@@ -32,9 +32,11 @@ export function revisionPanel(data,series,plot,comparisonURL) {
   if (!lines.length) return null;
   const panel = el('section');
   panel.id = 'revisions';
+  panel.setAttribute('aria-labelledby','revision-title');
   const query = new URLSearchParams(location.search);
   const heading = el('h3','Did the numbers change for this week?');
-  const filters = el('div',null,'revision-grid');
+  heading.id='revision-title';
+  const filters = el('div',null,'revision-grid revision-filters');
   const choice = (parent,title,id) => {
     const label=el('label',title);
     const select=el('select');
@@ -53,15 +55,27 @@ export function revisionPanel(data,series,plot,comparisonURL) {
   }
   const weekChoice = choice(filters,'Week ending','revision-week');
   const body = el('div');
-  const footer = el('p','Capture dates show when CoolCode saved the figures. PHAC’s rolling file gives no release date for this week.','revision-note');
-  panel.append(heading,filters,body,footer);
+  const jump = el('button',null,'revision-jump');
+  jump.type='button';
+  const footer = el('p','Each capture is a copy of PHAC’s rolling file. Dates show when CoolCode saved it. PHAC gives no release date for individual weeks in this file.','evidence-note');
+  panel.append(heading,filters,jump,body,footer);
   function show(week,initial=false) {
     const index=seriesChoice.selectedIndex;
     const {weeks}=lines[index];
     const selected=weeks.get(week);
     weekChoice.replaceChildren();
     if (!selected) weekChoice.add(new Option('Choose a saved week',''));
-    for (const row of [...weeks.values()].reverse()) {
+    const recent=[...weeks.values()].sort((a,b)=>b.date.localeCompare(a.date));
+    const revised=recent.find(row=>row.changed);
+    jump.hidden=!revised || revised===selected;
+    if (!jump.hidden) {
+      jump.textContent='See latest revised week · '+revised.date;
+      jump.onclick=()=>{
+        plot.inspect(revised.week,false);
+        weekChoice.focus({preventScroll:true});
+      };
+    }
+    for (const row of recent) {
       weekChoice.add(new Option(row.date+(row.changed?' · revised':''),String(row.week)));
     }
     weekChoice.value=selected?String(week):'';
@@ -75,7 +89,7 @@ export function revisionPanel(data,series,plot,comparisonURL) {
       return;
     }
     const {entries}=selected;
-    const grid=el('div',null,'revision-grid');
+    const grid=el('div',null,'revision-grid capture-grid');
     const controls=['Earlier capture','Later capture'].map((title,i)=>{
       const card=el('div');
       const select=choice(card,title,i?'revision-to':'revision-from');
@@ -104,8 +118,12 @@ export function revisionPanel(data,series,plot,comparisonURL) {
       for(const [i,{select,output}] of controls.entries()) {
         for (const option of select.options) option.disabled=i ? option.index<=from.selectedIndex : option.index>=to.selectedIndex;
         const entry=entries[select.selectedIndex];
-        output.replaceChildren(el('strong',entry.percent==null?'Unavailable':entry.percent.toFixed(2)+'%'),
-          el('p',fmt(entry.positive)+' detections / '+fmt(entry.tests)+' tests'),source(entry));
+        const pair=el('p');
+        const rate=entry.percent==null?'Unavailable':entry.percent>0 && entry.percent<.005?'<0.01%':entry.percent.toFixed(2)+'%';
+        if (entry.tests===0) pair.textContent='No tests';
+        else if (entry.positive==null && entry.tests==null) pair.textContent='No reported counts';
+        else pair.append(el('b',fmt(entry.positive)),' detections / '+fmt(entry.tests)+' tests');
+        output.replaceChildren(pair,el('strong',rate+(entry.percent==null?'':' positive')),source(entry));
       }
       result.textContent=explanation(entries[from.selectedIndex],entries[to.selectedIndex]);
       url.searchParams.set('from',from.value);

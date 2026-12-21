@@ -1,0 +1,127 @@
+/* Keep the same reading in view when the regional table stacks on a phone. */
+.region-panel {
+  --region-rule:#d7e4e8;
+  container-type:inline-size;
+  padding:clamp(.85rem,2.5vw,1.6rem);
+  margin-block:1.25rem;
+  background:#fff;
+  border:1px solid var(--region-rule);
+  border-radius:1rem;
+  color:#132e43;
+  scroll-margin-top:1rem;
+}
+.region-panel .region-head,
+.region-panel .region-controls,
+.region-panel .region-links {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:.6rem;
+}
+.region-panel .region-head {justify-content:space-between;gap:.9rem}
+.region-panel h3 {font-size:clamp(1.22rem,3vw,1.55rem);line-height:1.2;margin:0}
+.region-panel p {font-size:.92rem;color:#456075;line-height:1.5;margin:.75rem 0}
+.region-panel .region-head p {margin:.28rem 0 0;font-size:.85rem;font-weight:700;color:#096d73}
+.region-panel .region-controls {min-width:0;max-width:100%}
+.region-panel [hidden],.region-panel .region-jump {display:none}
+.region-panel .region-controls > * {
+  max-width:100%;min-width:0;
+  margin:0;border-radius:.62rem;
+  padding:.5rem .75rem;
+  background:#fff;color:#132e43;
+  border:1px solid #93aebc;
+  min-height:44px;cursor:pointer;
+  font:inherit;font-size:.94rem;
+}
+.region-panel .region-controls button {
+  color:#09666a;
+  font-weight:700;border-color:#99c4c4;
+  background:#eef8f7;
+}
+.region-panel .region-controls button:hover {background:#d9f1ef}
+.region-panel :is(a,select,button):focus-visible {outline:3px solid #08767b;outline-offset:2px}
+.region-panel table {
+  border-spacing:0;border-collapse:separate;
+  min-width:0;width:100%;margin:1rem 0 0;
+  line-height:1.35;font-variant-numeric:tabular-nums;
+  table-layout:fixed;text-align:left;
+}
+.region-panel :is(td,th) {
+  text-align:left;vertical-align:middle;
+  background:transparent;
+  border:0;border-bottom:1px solid var(--region-rule);
+  padding:.28rem;overflow-wrap:anywhere;
+}
+.region-panel th {font-weight:700;color:#132e43}
+.region-panel th:first-child {padding-inline:.8rem;width:21%}
+.region-panel thead th {background:#edf4f6;padding:.75rem .95rem;font-size:.95rem}
+.region-panel thead th:first-child {border-radius:.6rem 0 0 0}
+.region-panel thead th:last-child {border-radius:0 .6rem 0 0}
+.region-panel tbody tr:first-child {background:#f4fafb}
+.region-panel tbody tr:first-child th {box-shadow:inset .2rem 0 0 #096d73}
+.region-panel h4 {font:inherit;font-weight:700;font-size:1rem;margin:0;scroll-margin-top:2rem}
+.region-panel h4 span {display:block;color:#506c7d;margin-top:.25rem;font-size:.8rem;font-weight:400}
+.region-panel .region-virus {font-size:.94rem;color:#132e43;font-weight:700}
+.region-panel .region-virus::before {
+  content:"";display:inline-block;width:.58rem;height:.58rem;
+  border-radius:50%;background:#096d73;margin-right:.42rem;
+}
+.region-panel [data-virus=sarscov2]::before {background:#7147ad}
+.region-panel [data-virus=rsv]::before {background:#ac521b}
+.region-panel .week-item :is(a,.region-unavailable) {
+  display:grid;grid-template-columns:auto minmax(0,1fr);width:100%;
+  padding:.55rem .65rem;gap:.16rem .6rem;
+  justify-items:start;align-items:center;
+  text-decoration:none;border-radius:.45rem;
+  color:#455f71;font-size:.85rem;line-height:1.35;font-weight:400;
+}
+.region-panel .week-item .region-unavailable span:last-child {grid-column:1/-1}
+.region-panel .week-item a:hover,
+.region-panel .week-item a:focus-visible {background:#e1f3f3}
+.region-panel .week-item strong {
+  color:#086367;
+  font-size:1.2rem;line-height:1.35;font-weight:700;
+  text-decoration:underline;text-decoration-color:#9fc9c9;text-decoration-thickness:1px;text-underline-offset:.14em;
+}
+.region-panel .week-item a:hover strong {text-decoration-color:currentColor}
+.region-panel .week-item .region-virus {display:none}
+.region-panel .region-delta {font-size:.8rem;font-weight:700;color:#456375}
+.region-panel .region-total {grid-column:1/-1}
+.region-panel .region-note {font-size:.85rem}
+.region-panel .region-links {gap:.5rem 1.2rem}
+.region-panel .region-links a {font-size:.89rem;color:#09666a;font-weight:700;text-decoration:underline;text-underline-offset:.19em;padding:.25rem 0}
+
+@container (max-width:55rem) {
+  .region-panel .region-jump:not([hidden]) {display:block}
+  .region-panel thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .region-panel :is(table,tbody) {display:block}
+  .region-panel .week-values {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(12rem,100%),1fr));gap:0}
+  .region-panel tr th:first-child {
+    grid-column:1/-1;background:#edf4f6;padding:.5rem .72rem;width:auto;
+    border:0;border-radius:.38rem .38rem 0 0;
+  }
+  .region-panel h4 {display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:.25rem .6rem}
+  .region-panel h4 span {margin:0}
+  .region-panel .week-item {padding:.18rem 0;border:0}
+  .region-panel .week-item .region-virus {display:inline;grid-column:1/-1}
+  .region-panel .week-item .region-unavailable {grid-template-columns:1fr}
+}
+@container (max-width:36rem) {
+  .region-panel .week-values {grid-template-columns:minmax(0,1fr)}
+  .region-panel .week-item:not(:last-child) {border-bottom:1px solid var(--region-rule)}
+  .region-panel .week-item :is(a,.region-unavailable) {padding:.4rem .35rem;gap:.1rem .4rem;grid-template-columns:minmax(0,1fr) auto}
+  .region-panel .week-item .region-virus {grid-column:1;align-self:center}
+  .region-panel .week-item .region-total {grid-column:1;grid-row:2;font-size:.8rem}
+  .region-panel .week-item strong,
+  .region-panel .week-item .region-delta {grid-column:2;justify-self:end;text-align:right}
+  .region-panel .week-item .region-delta {grid-row:2}
+  .region-panel .week-item .region-unavailable span:last-child {grid-column:2}
+  .region-panel .region-controls {width:100%}
+  .region-panel .region-controls > * {flex:1 1 auto;font-size:1rem}
+  .region-panel .region-controls button {font-size:.9rem}
+}
+@media print {
+  .region-panel {padding:0;border:none}
+  .region-panel .region-controls,.region-panel .region-links {display:none}
+  .region-panel .week-values {break-inside:avoid}
+}

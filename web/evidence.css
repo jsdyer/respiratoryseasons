@@ -1,0 +1,152 @@
+/* Chart-linked national rates and saved provisional editions. */
+:is(#hospital,#revisions) {
+  min-width:0;
+  margin:1.25rem 0;
+  padding:clamp(1rem,2.5vw,1.8rem);
+  border:1px solid #cedfe4;
+  border-radius:1.05rem;
+  background:#fff;
+  color:#132e43;
+  scroll-margin-top:1rem;
+  font-variant-numeric:tabular-nums;
+  line-height:1.48;
+  overflow-wrap:anywhere;
+}
+:is(#hospital,#revisions) h3 {
+  margin:0 0 .55rem;
+  font:800 clamp(1.25rem,2vw,1.55rem)/1.23 "Plus Jakarta Sans",sans-serif;
+  letter-spacing:-.025em;
+  text-wrap:balance;
+}
+:is(#hospital,#revisions) p {margin:.6rem 0}
+:is(#hospital,#revisions) a {color:#08646b;font-weight:700;text-underline-offset:.2em}
+:is(#hospital,#revisions) a:hover {color:#57358b}
+:is(#hospital,#revisions) button {
+  min-height:44px;
+  max-width:100%;
+  background:#fff;
+  color:#096269;
+  font-family:inherit;
+  font-size:.93rem;
+  font-weight:700;
+  line-height:1.35;
+  border:1px solid #9cbdc3;
+  border-radius:.65rem;
+  padding:.6rem .9rem;
+  white-space:normal;
+  cursor:pointer;
+}
+:is(#hospital,#revisions) button:hover {color:#fff;background:#096d73;border-color:#096d73}
+:is(#hospital,#revisions) .evidence-note, #hospital .evidence-info, #hospital details p {color:#475f70;font-size:.93rem}
+#hospital .evidence-info {margin-bottom:.85rem}
+#hospital .signal-summary {font-weight:700}
+#hospital .report-gap {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:.55rem;
+  margin:.65rem 0 1rem;
+  background:#fff4e7;
+  color:#73370f;
+  padding:.75rem 1rem;
+  border-radius:.7rem;
+}
+#hospital .report-gap span {flex:1 1 20rem}
+#hospital .report-gap button {border-color:#c29576;color:#833e11}
+#hospital .report-gap button:hover {background:#833e11;color:#fff}
+#hospital .hospital-cards {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));
+  gap:.75rem;
+  margin:.9rem 0;
+}
+#hospital .hospital-cards>div {
+  display:flex;flex-direction:column;align-items:start;
+  min-width:0;
+  gap:.25rem;
+  padding:clamp(.8rem,1.6vw,1.1rem);
+  background:#f2eff9;
+  color:#56378a;
+  border-radius:.75rem;
+}
+#hospital .hospital-cards>div:first-child {background:#e8f5f4;color:#09656b}
+#hospital .hospital-cards b {
+  color:inherit;
+  font-size:clamp(1.55rem,3vw,2rem);
+  line-height:1.2;
+  letter-spacing:-.035em;
+}
+#hospital .hospital-cards small {color:#3c5668;font-size:.93rem;text-wrap:pretty}
+#hospital .hospital-cards span {color:#132e43;margin-top:auto;padding-top:.3rem;font-size:.94rem;font-weight:700}
+#hospital details {margin:.55rem 0 .9rem;padding:0;background:none;border:none;border-bottom:1px solid #cedee3;border-radius:0}
+#hospital summary {cursor:pointer;min-height:44px;color:#07656b;font-weight:700;padding:.75rem 0}
+#hospital summary:hover {text-decoration:underline;text-underline-offset:.2em}
+#hospital table {width:100%;min-width:0;border-collapse:collapse;margin:0 0 .85rem;font-size:.95rem}
+#hospital caption {text-align:left;color:#475f70;padding:0 0 .5rem}
+#hospital :is(th,td) {text-align:right;padding:.52rem .7rem;border:0;border-bottom:1px solid #dae5e9}
+#hospital th:first-child {text-align:left;white-space:nowrap}
+#hospital thead th {background:#edf5f6;color:#132e43}
+#hospital tbody tr:hover {background:#f3f7f8}
+#hospital td span {display:none}
+#revisions .revision-grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:1rem;
+  align-items:end;
+}
+#revisions .revision-filters {padding:.3rem 0 .5rem}
+#revisions .revision-filters p {margin:.2rem 0;color:#475f70;font-size:.93rem}
+#revisions .revision-filters strong {font-size:1.03rem;color:#132e43}
+#revisions .revision-grid label {display:block;min-width:0;color:#334f62;font-size:.93rem;font-weight:700}
+#revisions select {
+  display:block;
+  min-height:44px;
+  width:100%;min-width:0;max-width:100%;
+  margin:.3rem 0 0;
+  font:inherit;
+  font-weight:400;
+  font-size:1rem;
+  color:#132e43;
+  border:1px solid #9cb6bf;
+  background-color:white;
+  border-radius:.6rem;
+  padding:.55rem .4rem;
+  text-overflow:ellipsis;
+}
+#revisions .revision-change {padding:.8rem 1rem;background:#e8f5f4;border-radius:.65rem;font-weight:700;margin:.65rem 0 .9rem}
+#revisions .capture-grid {align-items:stretch;margin-bottom:.8rem}
+#revisions .capture-grid>div {
+  background:#f4f7fa;border-radius:.75rem;min-width:0;
+  padding:clamp(.7rem,1.6vw,1.1rem);
+}
+#revisions .revision-reading p {margin:.55rem 0 .05rem;text-wrap:pretty}
+#revisions .revision-reading b {font-size:1.45rem;color:#132e43;letter-spacing:-.02em}
+#revisions .revision-reading strong {display:block;font-size:1.05rem;color:#09656b}
+#revisions .revision-reading a {display:inline-block;padding:.45rem 0 .2rem;font-size:.94rem}
+#revisions .evidence-note {margin-bottom:0}
+@media(max-width:780px) {
+  #hospital table {display:block}
+  #hospital caption {display:block}
+  #hospital thead {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+  #hospital tbody {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:.75rem}
+  #hospital tbody tr {display:grid;grid-template-columns:minmax(0,1fr);border:1px solid #dbe5e9;border-radius:.62rem;overflow:hidden}
+  #hospital th:first-child {background:#edf5f6}
+  #hospital td {display:flex;align-items:baseline;justify-content:space-between;gap:.7rem;font-weight:700;white-space:nowrap}
+  #hospital td span {display:inline;white-space:normal;font-weight:400;text-align:left;color:#415d6e;line-height:1.28}
+  #hospital tr td:last-child {border-bottom:none}
+}
+@media(max-width:680px) {
+  #revisions .revision-grid {grid-template-columns:minmax(0,1fr);gap:.6rem}
+  #hospital .hospital-cards {grid-template-columns:minmax(0,1fr)}
+  #revisions .revision-reading a {min-height:40px;padding-top:.67rem}
+}
+@media(max-width:380px) {
+  :is(#hospital,#revisions) {padding:.8rem}
+  #hospital td {font-size:.88rem}
+  #revisions select {padding-left:.3rem}
+}
+@media print {
+  :is(#hospital,#revisions) button {display:none}
+  #hospital .hospital-cards,#revisions .capture-grid {break-inside:avoid}
+}

@@ -1,7 +1,10 @@
-import {hospitalPanel} from './hospital.mjs';
-import {weekSnapshot, comparisons, summary, orderedWeeks, adjacentSeason, recentComparison, throughLatest} from './model.mjs?v=3';
-import {chart, el} from './chart.mjs?v=5';
-import {revisionPanel} from './revision-panel.mjs';
+import {metricSummary,metricValue} from './metrics.mjs';
+import {setupBrief,utilities,totalsPanel} from './weekly.mjs';
+import {regionPanel} from './regions.mjs';
+import {hospitalPanel} from './hospital.mjs?v=2';
+import {comparisons, orderedWeeks, adjacentSeason, recentComparison, throughLatest} from './model.mjs?v=3';
+import {chart, el} from './chart.mjs?v=6';
+import {revisionPanel} from './revision-panel.mjs?v=2';
 
 const form = document.querySelector('#filters');
 const status = document.querySelector('#status');
@@ -9,22 +12,23 @@ const result = document.querySelector('#results');
 const count = new Intl.NumberFormat('en-CA');
 const number = value => value == null ? '—' : count.format(value);
 
+let metric, updateBrief;
 function card(season, rows) {
-  const {peaks, valid, total} = summary(rows);
+  const {peaks, valid, total} = metricSummary(rows,metric);
   const box = el('article');
   box.append(el('h3', season.label + (season.edition.partial ? ' highest so far' : season.through ? ' highest through week '+season.through : ' peak')));
   if (!peaks.length) {
     box.append(el('p', 'No weeks have both a detection count and a positive test denominator.'));
   } else {
-    box.append(el('p', peaks[0].percent.toFixed(2) + '%', 'rate'));
+    box.append(el('p',metric==='positive'?number(peaks[0].positive)+' positive':peaks[0].percent.toFixed(2)+'%','rate'));
     for (const row of peaks) {
       const line = el('p');
-      line.append('Week ending ', el('strong', row.date), el('br'), number(row.positive) + ' detections / ' + number(row.tests) + ' tests');
+      line.append('Week ending ', el('strong', row.date), el('br'), number(row.positive) + ' detections / ' + number(row.tests) + ' tests · '+row.percent.toFixed(2)+'%');
       box.append(line);
     }
   }
   const coverage = el('p');
-  coverage.append(el('small', valid + ' of ' + total + ' weeks with a percentage'));
+  coverage.append(el('small', valid + ' of ' + total + ' weeks with usable data'));
   box.append(coverage);
   return box;
 }
@@ -62,113 +66,42 @@ function weeklyTable(seasons, series) {
   return table;
 }
 
-function recentPanel(series, plot) {
+function recentPanel(series,plot) {
   const info=recentComparison(series);
-  if (!info) return null;
+  if(!info)return null;
   const {current,latest,previous,four,other,matched}=info;
   const panel=el('section',null,'latest-panel');
-  const rate=r=>r?.percent==null?'Unavailable':r.percent.toFixed(2)+'%';
-  const change=r=>{
-    if (r?.percent==null || latest.percent==null) return 'No comparison';
-    const diff=latest.percent-r.percent;
-    if(Math.abs(diff)<0.005) return 'Less than 0.01 point apart';
-    return Math.abs(diff).toFixed(2)+' percentage points '+(diff>0?'higher':'lower')+' now';
-  };
-  panel.append(el('h3',current.area+' · '+current.virusName+' · week '+latest.week+' ending '+latest.date));
-  const counts=latest.percent==null?'No usable percentage for this week':
-    number(latest.positive)+' positive out of '+number(latest.tests)+' specimens tested';
-  const lead=el('p');
-  lead.append(el('strong',rate(latest)), '  '+counts);
-  panel.append(lead);
+  const display=row=>metricValue(row,metric)==null?'Unavailable':
+    metric==='positive'?number(row.positive)+' positive':row.percent.toFixed(2)+'%';
+  const detail=row=>metricValue(row,metric)==null?'':metric==='positive'?
+    row.percent.toFixed(2)+'% of '+number(row.tests)+' tested':number(row.positive)+' of '+number(row.tests)+' positive';
+  function change(row){
+    const before=metricValue(row,metric),now=metricValue(latest,metric);
+    if(before==null||now==null)return 'No comparison';
+    const delta=now-before;
+    if(!delta)return 'Unchanged';
+    if(metric==='positive')return number(Math.abs(delta))+(delta>0?' more':' fewer')+' this week';
+    return (Math.abs(delta)<.005?'Under 0.01':Math.abs(delta).toFixed(2))+' percentage points '+(delta>0?'higher':'lower')+' this week';
+  }
+  panel.append(el('h3',current.virusName+' in '+current.area+' · Week ending '+latest.date));
   const grid=el('div',null,'comparisons');
-  const items=[['One week earlier',previous],['Four weeks earlier',four]];
-  if(other) items.push(['Week '+latest.week+' in '+other.season,matched]);
-  for(const [label,row] of items) {
+  const items=[['Latest report',latest],['One week earlier',previous],['Four weeks earlier',four]];
+  if(other)items.push(['Week '+latest.week+' in '+other.season,matched]);
+  for(const [label,row] of items){
     const item=el('div');
-    item.append(el('b',label),el('p',rate(row)+(row?' · '+row.date:'')),el('span',change(row)));
+    item.append(el('b',label),el('small',row?.date??'No matching week'),el('strong',display(row)),el('span',detail(row)));
+    if(row!==latest)item.append(el('small',change(row)));
+    else{
+      const jump=el('button','View week '+latest.week+' ↑');
+      jump.onclick=()=>plot.inspect(latest.week);
+      item.append(jump);
+    }
     grid.append(item);
   }
-  const jump=el('button','Inspect week '+latest.week+' on the chart');
-  jump.type='button';
-  jump.onclick=()=>plot.inspect(latest.week);
-  panel.append(grid,el('p','These percentages describe tested specimens. Who gets tested and which laboratories report can change.'),jump);
+  panel.append(grid);
   return panel;
 }
 
-function regionPanel(data,first,plot) {
-  const panel=el('section',null,'region-panel');
-  panel.id='regions';
-  const heading=el('h3');
-  const choose=el('select');
-  choose.setAttribute('aria-label','Week for all regions');
-  for(const {week,date} of first.rows) choose.add(new Option('Week '+week+' · '+date,week));
-  choose.onchange=()=>plot.inspect(Number(choose.value),false);
-  const controls=el('div',null,'region-controls');
-  const more=el('button','Show all regions');
-  more.type='button';
-  const grid=el('div');
-  grid.id='regional-readings';
-  const link=el('a','Link to this week');
-  const source=el('a','PHAC laboratory data');
-  source.href=first.edition.source;
-  let expanded=location.hash==='#regions';
-  const footer=el('p');
-  footer.append(link,' · ',source);
-  controls.append(choose,more);
-  const intro=el('p','Each card shows the share of tested specimens that were positive. Changes are in percentage points since the previous week. Testing practices vary. These figures cannot tell us how many residents were ill.');
-  const hint=el('small', 'Select a percentage to compare the same virus with '+first.area+'. Selecting '+first.area+' opens its trend against '+(first.area==='Canada'?'another region':'Canada')+'.');
-  panel.append(heading,controls,intro,hint,grid,footer);
-  more.setAttribute('aria-controls',grid.id);
-  more.onclick=()=>{expanded=!expanded;show(plot.selected);};
-  function show(week){
-    const snapshot=weekSnapshot(data,first.edition,week);
-    grid.replaceChildren();
-    heading.textContent='Three viruses in one week · '+first.season+(first.edition.partial?' · Provisional':'');
-    choose.value=String(week);
-    more.textContent=expanded?'Show only '+first.area:'Show all regions';
-    more.setAttribute('aria-expanded',String(expanded));
-    if(!snapshot){
-      grid.append(el('p','Week '+week+' is outside the first season’s available weeks. Choose another week.'));
-      link.hidden=true;
-      return;
-    }
-    link.hidden=false;
-    const q=new URLSearchParams({area:first.area,season:first.season,virus:first.virus,week});
-    link.href='?'+q+'#regions';
-    const selected=snapshot.rows.find(row=>row.area===first.area);
-    const rows=[selected,...(expanded?snapshot.rows.filter(row=>row!==selected):[])];
-    for(const row of rows){
-      const heading=el('h4',row.area+' · '+snapshot.date);
-      const rowGrid=el('div',null,'week-values');
-      for(const r of row.items){
-        const card=el('div',null,'week-item');
-        card.append(el('b',r.name));
-        if(r.percent==null){
-          card.append(el('span',!r.reported?'No report':r.tests===0?'No tests':'Rate unavailable'));
-        }else{
-          const other=row.area!==first.area?first.area:first.area==='Canada'?data.areas.find(a=>a!=='Canada'):'Canada';
-          const trend=el('a',r.percent.toFixed(2)+'%');
-          trend.href='?'+new URLSearchParams({mode:'area',area:row.area,otherArea:other,season:first.season,virus:r.virus,week})+'#trend';
-          trend.setAttribute('aria-label',r.name+' '+r.percent.toFixed(2)+'% · '+row.area+' compared with '+other);
-          card.append(trend);
-        }
-        const change=r.change==null?'No weekly comparison':r.change===0?'Unchanged':
-          (r.change>0?'Up ':'Down ')+(Math.abs(r.change)<.005?'under 0.01':Math.abs(r.change).toFixed(2))+' points';
-        if(r.reported)card.append(el('small',number(r.positive)+' positive / '+number(r.tests)+' tests'));
-        card.append(el('small',change+(r.change==null?'':' from '+r.previous.percent.toFixed(2)+'%')));
-        rowGrid.append(card);
-      }
-      grid.append(heading,rowGrid);
-    }
-  }
-  show(plot.selected);
-  return {panel,show};
-}
-
-// Keep the generated links and site notices intact on updates and without scripting.
-const examples = el('aside', null, 'examples');
-examples.id = 'examples';
-examples.append(el('h3', 'Try a comparison'));
 const swap = el('button', 'Swap');
 swap.type = 'button';
 swap.className = 'swap';
@@ -181,6 +114,12 @@ function render(data, week) {
   for (const [name,show] of [['compare','season'],['otherArea','area'],['otherVirus','virus']]) {
     form.elements[name].closest('label').hidden = mode !== show;
   }
+  updateBrief(area,virus,season);
+  if(document.body.dataset.page==='report'){
+    document.querySelector('.mast h1').textContent='When did '+data.viruses[virus]+' peak in '+area+'?';
+    const parent=document.querySelector('.parent a');
+    parent.href=new URL('./',import.meta.url).href+'?'+new URLSearchParams({area,virus,metric});
+  }
   const [a,b,subject] = pairs[mode];
   swap.textContent = '⇄ Swap '+subject;
   swap.disabled = values[a] === values[b];
@@ -190,7 +129,7 @@ function render(data, week) {
   period.closest('label').hidden=!current || full.length<2 || mode!=='season';
   const cutoff=current?.rows.at(-1)?.week;
   period.options[1].textContent=current?'Through week '+cutoff+' in both seasons':'Through the latest week';
-  for(const field of form.querySelectorAll('select')){
+  for(const field of form.querySelectorAll('select[name]')){
     field.title=field.selectedOptions[0]?.textContent||'';
   }
   // Keep the full provisional date in the status and picker title. Closed
@@ -216,42 +155,71 @@ function render(data, week) {
   const wrap = el('div', null, 'weeks');
   wrap.append(weeklyTable(series, series.map(s=>s.rows)));
   weeklyDetails.append(el('summary','Compare weekly counts and dates'), wrap);
-  const heading = el('h2', mode==='virus' ? 'Weekly test positivity in '+area+' · '+season :
-    mode==='area' ? data.viruses[virus]+' by area · '+season : data.viruses[virus]+(series.some(s=>s.edition.partial)?' test positivity in ':' peak test positivity in ')+area);
-  heading.id = 'result-heading';
+  const unit=metric==='positive'?'positive tests':'test positivity';
+  const heading = el('h2', mode==='virus'?'Weekly '+unit+' in '+area+' · '+season:
+    mode==='area'?data.viruses[virus]+' '+unit+' by area · '+season:data.viruses[virus]+' '+unit+' in '+area);
+  heading.id='result-heading';
   disconnect?.();
-  const plot = chart(series,mode,week,selected=>{
+  const plot=chart(series,mode,week,selected=>{
     save(selected);
     revisions?.show(selected);
     regions.show(selected);
     hospital.show(selected);
-  });
-  plot.box.id='trend';
-  const regions=regionPanel(data,series[0],plot);
+    tools.clear();
+  },metric);
+  const regions=regionPanel(data,series[0],plot,metric);
   const hospital=hospitalPanel(data,series[0],plot,comparisonURL);
-  const links=el('div',null,'week-links');
-  const hospitalLink=el('a','Compare with hospital reports →');
-  hospitalLink.href='#hospital';
-  const regionsLink=el('a','See all three viruses for the chart week →');
-  regionsLink.href='#regions';
-  links.append(regionsLink,hospitalLink);
   const revisions=revisionPanel(data,series,plot,comparisonURL);
-  disconnect = plot.disconnect;
+  disconnect=plot.disconnect;
+  const tools=utilities(series,data,plot,comparisonURL);
   const recent=recentPanel(series,plot);
-  const explore = el('a','Examples');
-  explore.href = '#examples';
-  const jump = el('a','Chart');
-  jump.href = '#trend';
-  links.prepend(jump, explore);
-  const view=el('div',null,'spread');
-  view.append(plot.box,examples);
-  result.replaceChildren(heading,links,view,...(recent?[recent]:[]),hospital.panel,...(revisions?[revisions.panel]:[]),regions.panel,weeklyDetails,el('h2','Highest reported weeks and coverage'),cards);
+  const view=el('div',null,'trend');
+  view.id='trend';
+  const bar=el('div',null,'bar');
+  const options=el('div',null,'units');
+  options.setAttribute('role','group');
+  options.setAttribute('aria-label','Chart measure');
+  for(const [value,label] of [['positive','Positive tests'],['percent','% positive']]){
+    const button=el('button',label);
+    button.dataset.metric=value;
+    button.setAttribute('aria-pressed',String(metric===value));
+    button.onclick=()=>{
+      if(metric===value)return;
+      metric=value;
+      render(data,plot.selected);
+      save(plot.selected);
+      document.querySelector('.units [aria-pressed=true]').focus({preventScroll:true});
+    };
+    options.append(button);
+  }
+  const edit=el('a','Edit comparison ↑','edit');
+  edit.href='#compare-controls';
+  bar.append(options,edit,tools.group);
+  const links=el('nav',null,'week-links');
+  links.setAttribute('aria-label','Explore this comparison');
+  const destinations=[['season-totals','Season totals'],['regions','All regions'],['hospital','Hospital data'],...(revisions?[['revisions','Revisions']]:[]),
+    ['week-data','Weekly table'],['examples','Examples']];
+  for(const [id,text] of destinations){
+    const a=el('a',text);
+    a.href='#'+id;
+    if(id==='week-data')a.onclick=()=>{weeklyDetails.open=true;};
+    if(id==='regions')a.onclick=()=>{
+      const open=regions.panel.querySelector('button[aria-expanded=false]');
+      if(open && !open.hidden)open.click();
+    };
+    links.append(a);
+  }
+  view.append(heading,bar,tools.feedback,plot.box,links);
+  weeklyDetails.id='week-data';
+  result.replaceChildren(view,...(recent?[recent]:[]),totalsPanel(series),weeklyDetails,
+    regions.panel,hospital.panel,...(revisions?[revisions.panel]:[]),el('h2','Highest reported weeks and coverage'),cards);
   const partial=series.find(s=>s.edition.partial);
-  status.textContent = (series.length===1 ? 'Both selections are the same. Change one to add a second line. ' : '') + (partial ? '* Provisional through '+partial.rows.at(-1).date+'. The highest week so far can change. ' : '') + 'Checked '+data.checked_at.slice(0,10)+'. PHAC may revise the figures between weekly checks.';
+  status.textContent=(series.length===1?'Both selections are the same. Change one to add a second line. ':'')+
+    (partial?'* Provisional through '+partial.rows.at(-1).date+'. PHAC may revise recent weeks.':'Completed seasons · PHAC laboratory reports');
 }
-
 function comparisonURL(week) {
   const url=new URL(location.href);
+  url.searchParams.set('metric',metric);
   const values=Object.fromEntries(new FormData(form));
   for (const [name,value] of Object.entries(values)) {
     if (form.elements[name].closest('label').hidden || (name==='period' && value==='full')) url.searchParams.delete(name);
@@ -268,21 +236,31 @@ function save(week) {
 
 async function start() {
   const url = new URL(location.href);
-  const response = await fetch(new URL('./data/index.json', import.meta.url));
+  const file=new URL('./data/index.json',import.meta.url);
+  const brief=document.querySelector('#brief');
+  file.searchParams.set('checked',brief.dataset.checked);
+  const response=await fetch(file,{referrerPolicy:'no-referrer'});
   if (!response.ok) throw new Error('Snapshot unavailable');
   const data = await response.json();
   for (const select of form.querySelectorAll('select')) {
     const value = url.searchParams.get(select.name);
     if ([...select.options].some(option => option.value === value)) select.value = value;
   }
+  const initial=url.searchParams.get('metric');
+  // Older links omitted the percent measure and sometimes the old default virus.
+  const oldView=!initial && ['season','week','compare','otherVirus','otherArea','mode','virus','area','period']
+    .some(key=>url.searchParams.has(key));
+  if(oldView && !url.searchParams.has('virus') && document.body.dataset.page==='home' && data.viruses.flu){
+    form.elements.virus.value='flu';
+  }
+  metric=['positive','percent'].includes(initial)?initial:oldView?'percent':form.dataset.metric;
   const primary=form.elements.season, secondary=form.elements.compare;
   const pair=()=>{secondary.value=adjacentSeason([...primary.options].map(o=>o.value),primary.value);};
   if (![...secondary.options].some(o=>o.value===url.searchParams.get('compare'))) pair();
+  updateBrief=setupBrief(data,form);
   render(data,Number(url.searchParams.get('week'))||null);
-  examples.append(document.querySelector('.starts'), document.querySelector('.notes'));
-  const mobileJump=el('a','View chart ↓','chart-jump');
-  mobileJump.href='#trend';
-  form.append(swap,mobileJump);
+  form.querySelector('.compare-head').append(swap);
+  form.onsubmit=event=>event.preventDefault();
   form.hidden = false;
   swap.onclick=()=>{
     const [first,second] = pairs[form.elements.mode.value];
@@ -291,18 +269,24 @@ async function start() {
     // Notify the secondary picker to avoid resetting its selection to an adjacent season.
     b.dispatchEvent(new Event('change',{bubbles:true}));
   };
-  const snapshot=document.querySelector('.recent');
-  if(snapshot) snapshot.hidden=true;
-  if (url.hash==='#revisions') document.getElementById('revisions')?.scrollIntoView();
-  if (['#regions','#trend','#hospital','#examples'].includes(url.hash)) document.querySelector(url.hash)?.scrollIntoView();
-  if (url.hash==='#results') result.scrollIntoView();
+  if(url.hash==='#week-data')result.querySelector('.week-table').open=true;
+  if(['#regions','#trend','#hospital','#examples','#revisions','#results','#week-data','#compare-controls','#season-totals'].includes(url.hash)){
+    document.getElementById(url.hash.slice(1))?.scrollIntoView();
+  }
   form.addEventListener('change', event => {
+    if(!event.target.name)return;
     if(event.target===primary) pair();
     const updated=new URL(location.href);
     for(const key of ['from','to','line','week']) updated.searchParams.delete(key);
+    if(updated.hash==='#revisions' || updated.hash==='#hospital' || updated.hash==='#regions')updated.hash='';
     history.replaceState(null,'',updated);
     render(data);
     save(null);
   });
 }
-start().catch(() => { status.textContent = 'The comparison controls could not load. The saved results and season summaries are available below.'; });
+start().catch(()=>{
+  const brief=document.querySelector('#brief');
+  if(brief && form.contains(brief))form.before(brief);
+  form.hidden=true;
+  status.textContent='Interactive comparisons are unavailable. The saved report and weekly table below show the page’s original location and virus. Reload to try again.';
+});

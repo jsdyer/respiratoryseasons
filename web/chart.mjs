@@ -1,4 +1,5 @@
-import {align, segments, peakGap} from './model.mjs?v=2';
+import {align, segments, peakGap} from './model.mjs?v=3';
+import {metricValue, metricSummary, metricScale} from './metrics.mjs';
 
 export function el(tag, text, className) {
   const node = document.createElement(tag);
@@ -13,138 +14,254 @@ function svg(tag, attrs = {}, text) {
   if (text != null) node.textContent = text;
   return node;
 }
-const colors = ['#1552ad','#b83f29'];
-const num = n => n == null ? 'missing' : n.toLocaleString('en-CA');
-const rate = row => row?.percent == null ? 'Unavailable' : row.percent.toFixed(2)+'%';
-const action = (text, fn) => {
-  const button = el('button',text);
-  button.type = 'button';
-  button.onclick = fn;
+
+const colors=['#096d73','#7147ad'];
+const num=n=>n.toLocaleString('en-CA');
+const rate=r=>r.percent>0 && r.percent<.01?'<0.01%':r.percent.toFixed(2)+'%';
+const action=(text,fn)=>{
+  const button=el('button',text);
+  button.type='button';
+  button.onclick=fn;
   return button;
 };
 
-export function chart(series, mode, week, changed) {
-  const weeks = align(series.map(s => s.rows));
-  const box = el('section',null,'plot');
-  const short = s => mode === 'area' ? s.area : mode === 'virus' ? s.virusName : s.season;
-  const gap = peakGap(series);
-  if (gap != null) {
-    box.append(el('h3',gap === 0 ? 'Both percentages peaked in the same week' :
-      short(series[gap>0 ? 0 : 1])+' peaked '+Math.abs(gap)+' week'+(Math.abs(gap)===1?'':'s')+
-      ' before '+short(series[gap>0 ? 1 : 0])));
+function seriesName(series) {
+  const strong=el('strong');
+  const text=el('span',series.area+' · ');
+  text.append(el('span',series.virusName,'line-term'),' · ',el('span',series.season,'line-term'));
+  strong.append(text);
+  return strong;
+}
+
+function unavailable(row,s) {
+  if (!row) return s.edition.partial?'Outside this snapshot':'No such week';
+  if (!row.reported) return 'No report';
+  return row.tests===0?'No tests':'Unavailable';
+}
+
+export function chart(series,mode,week,changed,metric='percent') {
+  const counts=metric==='positive';
+  const value=r=>metricValue(r,metric);
+  const label=(r,s)=>value(r)==null?unavailable(r,s):counts?num(r.positive):rate(r);
+  const weeks=align(series.map(s=>s.rows));
+  const lines=series.map(s=>({...s,stats:metricSummary(s.rows,metric)}));
+  const short=s=>mode==='area'?s.area:mode==='virus'?s.virusName:s.season;
+  const partial=lines.find(s=>s.edition.partial);
+  const latest=partial?.rows.at(-1)?.week;
+  const position=w=>weeks.findIndex(item=>item.week===w);
+  let index=position(week);
+  if (index<0) index=position(latest);
+  if (index<0) index=Math.max(0,position(lines[0].stats.peaks[0]?.week));
+  const box=el('section',null,'plot');
+  box.dataset.metric=metric;
+  const title=el('div',null,'plot-title');
+  const unit=counts?'Positive specimens':'Test positivity';
+  title.append(el('h3',unit+' by surveillance week'));
+  if (latest!=null) {
+    const reset=action('Latest week',()=>select(position(latest)));
+    reset.title='Return to week '+latest+' in '+partial.season;
+    title.append(reset);
   }
-  box.append(el('p','Share of tested specimens that were positive each week. Select a peak or inspect a week.'));
-  const legend = el('div',null,'legend');
-  const atWeek = [];
-  const graph = svg('svg',{'aria-hidden':'true',class:'curve'});
-  const slider = el('input');
+  box.append(title);
+  const gap=peakGap(lines);
+  if (gap!=null) box.append(el('p',gap===0?'Both series peaked in the same week':
+    short(lines[gap>0?0:1])+' peaked '+Math.abs(gap)+' week'+(Math.abs(gap)===1?'':'s')+
+    ' before '+short(lines[gap>0?1:0]),'peak-gap'));
+
+  const legend=el('div',null,'legend');
+  const atWeek=[];
+  lines.forEach((s,j)=>{
+    const group=el('div');
+    const name=seriesName(s);
+    const key=el('i',null,'line-key');
+    key.setAttribute('aria-hidden','true');
+    name.prepend(key);
+    const at=el('span',null,'selected-rate');
+    atWeek.push(at);
+    group.append(name,at);
+    const peaks=s.stats.peaks;
+    if (peaks.length) {
+      const caption=s.edition.partial?'High so far':s.through?'High shown':'Peak';
+      const jump=action(null,()=>{
+        const current=peaks.findIndex(p=>p.week===weeks[index].week);
+        select(position(peaks[(current+1)%peaks.length].week));
+      });
+      jump.append(el('span',caption+' '+label(peaks[0],s)),
+        el('span',peaks.length===1?peaks[0].date:peaks.length+' tied weeks'));
+      jump.title=(peaks.length===1?'Inspect the peak':'Cycle through tied weeks')+' · '+s.label;
+      group.append(jump);
+    } else group.append(el('span','No usable weeks','no-high'));
+    legend.append(group);
+  });
+
+  const canvas=el('div',null,'curve-wrap');
+  const graph=svg('svg',{'aria-hidden':'true',class:'curve'});
+  const tip=el('div',null,'curve-tip');
+  tip.setAttribute('aria-hidden','true');
+  tip.hidden=true;
+  canvas.append(graph,tip);
+  if (!lines.some(s=>s.stats.valid)) canvas.append(el('p','No usable weeks for this selection','curve-empty'));
+  const slider=el('input');
   Object.assign(slider,{type:'range',min:0,max:weeks.length-1,step:1});
   slider.setAttribute('aria-label','Inspect surveillance week');
-  const heading = el('strong');
-  const controls = el('div',null,'scrub');
-  const prev = action('← Earlier',()=>select(index-1));
-  const next = action('Later →',()=>select(index+1));
+  slider.disabled=weeks.length<2;
+  const heading=el('strong');
+  const controls=el('div',null,'scrub');
+  const prev=action('← Earlier',()=>select(index-1));
+  const next=action('Later →',()=>select(index+1));
   controls.append(prev,heading,next);
-  const tableLink = el('a','Find this week in the table');
-  tableLink.onclick = e => {
+  const tableLink=el('a','Find this week in the table');
+  tableLink.onclick=e=>{
     e.preventDefault();
-    const row = document.getElementById('week-'+weeks[index].week);
-    row.closest('details').open = true;
-    row.tabIndex = -1;
+    const row=document.getElementById('week-'+weeks[index].week);
+    row.closest('details').open=true;
+    row.tabIndex=-1;
     row.focus();
     row.scrollIntoView({block:'center'});
   };
-  const details = el('div',null,'readings');
+  const details=el('div',null,'readings');
   details.setAttribute('aria-live','polite');
   details.setAttribute('aria-atomic','true');
-  const max = Math.max(0,...weeks.flatMap(w => w.rows.map(r => r?.percent || 0)));
-  const ceiling = Math.max(1,Math.ceil(max/(max>20?10:2))*(max>20?10:2));
-  let index = weeks.findIndex(w => w.week === week);
-  const provisional=series.find(s=>s.edition.partial);
-  if(index<0 && provisional) index=weeks.findIndex(w=>w.week===provisional.rows.at(-1)?.week);
-  if (index<0) index = Math.max(0,weeks.findIndex(w=>w.week===series[0].stats.peaks[0]?.week));
-  const left = 49, top = 16, bottom = 213;
-  let width;
-  const x = i => left + (width-left-17)*i/Math.max(1,weeks.length-1);
-  const y = p => bottom - (bottom-top)*p/ceiling;
-  const marker = (i,j,r) => {
-    const cx=x(i),cy=y(weeks[i].rows[j].percent);
-    const attrs={fill:colors[j],stroke:'white','stroke-width':1.2};
-    return j===0 ? svg('circle',{cx,cy,r,...attrs}) :
-      svg('rect',{x:cx-r*.8,y:cy-r*.8,width:r*1.6,height:r*1.6,...attrs});
+
+  const max=Math.max(0,...weeks.flatMap(w=>w.rows.map(r=>value(r)??0)));
+  const {ceiling,ticks}=metricScale(max,metric);
+  const tick=n=>counts?num(n):n.toLocaleString('en-CA',{maximumFractionDigits:6})+'%';
+  const left=Math.max(33,12+Math.max(...ticks.map(n=>tick(n).length))*7);
+  const right=15,top=30;
+  let width,bottom,guide;
+  const x=i=>left+(width-left-right)*(weeks.length>1?i/(weeks.length-1):.5);
+  const y=p=>bottom-(bottom-top)*p/ceiling;
+  const marker=(i,j,r)=>{
+    const cx=x(i),cy=y(value(weeks[i].rows[j]));
+    const attrs={fill:colors[j],stroke:'white','stroke-width':1.6};
+    return j===0?svg('circle',{cx,cy,r,...attrs}):
+      svg('rect',{x:cx-r*.8,y:cy-r*.8,width:r*1.6,height:r*1.6,rx:1,...attrs});
   };
+
   function draw() {
-    width = Math.max(200,graph.getBoundingClientRect().width);
-    graph.setAttribute('viewBox','0 0 '+width+' 248');
+    const rect=graph.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    width=rect.width;
+    const end=width-right;
+    bottom=rect.height-28;
+    graph.setAttribute('viewBox','0 0 '+width+' '+rect.height);
     graph.replaceChildren();
-    for (let i=0;i<=4;i++) {
-      const p=ceiling*i/4;
-      graph.append(svg('line',{x1:left,x2:x(weeks.length-1),y1:y(p),y2:y(p),stroke:'#d2dfd9'}),
-        svg('text',{x:left-6,y:y(p)+4,'text-anchor':'end'},p+'%'));
+    slider.style.marginLeft=(left-9)+'px';
+    slider.style.width='calc(100% - '+(left+right-18)+'px)';
+    for (const p of ticks) {
+      graph.append(svg('line',{x1:left,x2:end,y1:y(p),y2:y(p),stroke:p?'#dce7e9':'#afc5c9'}),
+        svg('text',{x:left-9,y:y(p)+4,'text-anchor':'end'},tick(p)));
     }
-    weeks.forEach((w,i)=>{
-      const slots=Math.max(1,Math.min(weeks.length-1,Math.floor((width-left-17)/48)));
-      if (Array.from({length:slots+1},(_,k)=>Math.round(k*(weeks.length-1)/slots)).includes(i))
-        graph.append(svg('text',{x:x(i),y:237,'text-anchor':'middle'},w.week));
-    });
-    const column = Math.max(6,Math.min(28,x(1)-x(0)));
-    graph.append(svg('rect',{x:x(index)-column/2,y:top,width:column,height:bottom-top,fill:'#e3edf9'}),
-      svg('line',{x1:x(index),x2:x(index),y1:top,y2:bottom,stroke:'#1e405f','stroke-dasharray':'3 3'}));
-    series.forEach((s,j)=>{
-      for (const line of segments(weeks.map(w=>w.rows[j]?.percent))) {
+    const slots=Math.min(weeks.length-1,Math.max(1,Math.floor((end-left)/43)));
+    for (let k=0;k<=slots;k++) {
+      const i=slots?Math.round(k*(weeks.length-1)/slots):0;
+      graph.append(svg('text',{x:x(i),y:bottom+21,'text-anchor':'middle'},weeks[i].week));
+    }
+    const selected=x(index);
+    const tag=Math.min(width-34,Math.max(34,selected));
+    graph.append(svg('rect',{x:selected-6,y:top,width:12,height:bottom-top,fill:'#eaf3f5'}),
+      svg('line',{x1:selected,x2:selected,y1:22,y2:bottom,stroke:'#507081','stroke-dasharray':'3 3'}),
+      svg('rect',{x:tag-34,y:0,width:68,height:22,rx:6,fill:'#132e43'}),
+      svg('text',{x:tag,y:15,class:'plot-badge','text-anchor':'middle'},'Week '+weeks[index].week));
+    // Draw each continuous run independently. An absent week, including week 53
+    // in a shorter season, must interrupt the line even when its neighbours exist.
+    lines.forEach((s,j)=>{
+      for (const line of segments(weeks.map(w=>value(w.rows[j])))) {
         if (line.length===1) graph.append(marker(line[0][0],j,4));
         else graph.append(svg('polyline',{points:line.map(([i,p])=>x(i)+','+y(p)).join(' '),fill:'none',
-          stroke:colors[j],'stroke-width':3,'stroke-linejoin':'round','stroke-dasharray':j?'7 4':'none'}));
+          stroke:colors[j],'stroke-width':width<500?2.4:2.9,'stroke-linejoin':'round',
+          'stroke-linecap':'round','stroke-dasharray':j?'6 5':'none'}));
       }
-      if (weeks[index].rows[j]?.percent!=null) graph.append(marker(index,j,6));
     });
+    const [a,b]=weeks[index].rows.map(value);
+    const overlap=a!=null && b!=null && Math.abs(y(a)-y(b))<6;
+    lines.forEach((s,j)=>{
+      if (value(weeks[index].rows[j])!=null) graph.append(marker(index,j,j?5.5:overlap?8.5:6.5));
+    });
+    guide=svg('line',{y1:top,y2:bottom,stroke:'#738b9a','stroke-dasharray':'4 3',visibility:'hidden'});
+    graph.append(guide);
   }
-  function select(i, notify=true) {
-    index = Math.min(weeks.length-1,Math.max(0,i));
-    const selected = weeks[index];
-    slider.value = index;
-    tableLink.href = '#week-'+selected.week;
-    heading.textContent = 'Week '+selected.week;
-    slider.setAttribute('aria-valuetext',heading.textContent+' · '+selected.rows.map(r=>r?.date||'No such week').join(' / '));
+
+  function hideTip() {
+    tip.hidden=true;
+    guide?.setAttribute('visibility','hidden');
+  }
+  function select(i,notify=true) {
+    hideTip();
+    index=Math.min(weeks.length-1,Math.max(0,i));
+    const selected=weeks[index];
+    slider.value=index;
+    tableLink.href='#week-'+selected.week;
+    heading.textContent='Week '+selected.week;
+    slider.setAttribute('aria-valuetext',heading.textContent+' · '+selected.rows.map((r,j)=>
+      short(lines[j])+' '+(r?.date||'')+' '+label(r,lines[j])).join(' / '));
     prev.disabled=index===0;
     next.disabled=index===weeks.length-1;
     details.replaceChildren();
-    series.forEach((s,j)=>{
+    lines.forEach((s,j)=>{
       const r=selected.rows[j];
-      atWeek[j].textContent='Week '+selected.week+' · '+(r && r.percent!=null?rate(r):r?'Unavailable':s.edition.partial?'Outside snapshot':'No such week');
+      atWeek[j].textContent=heading.textContent+' · '+label(r,s);
       const record=el('div');
-      record.append(el('strong',s.label));
-      if (!r) record.append(el('p',s.edition.partial?'Outside this snapshot.':'No such week this season.'));
+      record.append(seriesName(s));
+      if (!r) record.append(el('p',unavailable(r,s)+'.'));
       else {
         const link=el('a',s.edition.partial?'PHAC rolling CSV (may change)':'PHAC CSV · '+s.edition.released);
         link.href=s.edition.source;
-        record.append(el('p','Week ending '+r.date),el('b',rate(r)),
-          el('p',r.reported ? num(r.positive)+' detections / '+num(r.tests)+' tests' : 'No report'),link,
-          el('small','Find '+s.area+' in ReportingLaboratory on this date. Use pos_'+s.virus+' and test_'+s.virus+'.'));
+        record.append(el('p','Week ending '+r.date),el('b',label(r,s)));
+        if (value(r)!=null) {
+          const explanation=counts?' positive out of '+num(r.tests)+' tests · '+rate(r):
+            ' · '+num(r.positive)+' detections / '+num(r.tests)+' tests';
+          record.append(el('span',explanation));
+        } else if (r.tests>0) {
+          record.append(el('span',' · '+num(r.tests)+' tested, positive count missing'));
+        } else if (r.positive!=null && r.tests==null) {
+          record.append(el('span',' · '+num(r.positive)+' positive, test total missing'));
+        }
+        record.append(link,el('small','Find '+s.area+' in ReportingLaboratory on this date. Use pos_'+s.virus+' and test_'+s.virus+'.'));
       }
       details.append(record);
     });
     draw();
     if (notify) changed(selected.week);
   }
-  series.forEach((s,j)=>{
-    const group=el('div');
-    const at=el('span',null,'selected-rate');
-    atWeek.push(at);
-    group.append(el('strong',(j?'■  ':'●  ')+s.label),at);
-    for (const p of s.stats.peaks) group.append(action((s.edition.partial?'Highest so far ':s.through?'Highest through week '+s.through+' ':'Peak ')+rate(p)+' · '+p.date,()=>select(weeks.findIndex(w=>w.week===p.week))));
-    if (!s.stats.valid) group.append(el('p','No usable percentages.'));
-    legend.append(group);
-  });
+
+  // Hover is a transient reading. Only an explicit selection updates the URL,
+  // table and linked panels, so moving the pointer never replaces a chosen week.
+  const hit=e=>Math.max(0,Math.min(weeks.length-1,Math.round(
+    (e.clientX-graph.getBoundingClientRect().left-left)/(width-left-right)*(weeks.length-1))));
   slider.oninput=()=>select(Number(slider.value));
-  graph.onclick=e=>select(Math.round((e.clientX-graph.getBoundingClientRect().left-left)/(width-left-17)*(weeks.length-1)));
-  box.append(legend,graph,el('small',series[0].through?'Surveillance weeks 35 through '+series[0].through+'. Highs refer to this interval only.':'Surveillance week · Weeks run from 35 to 34. Gaps mean no percentage is available.'),slider,controls,details,tableLink);
-  const observer=new ResizeObserver(draw);
+  graph.onclick=e=>select(hit(e));
+  graph.onpointermove=e=>{
+    if (e.pointerType==='touch' || !guide) return;
+    const i=hit(e);
+    if (!tip.hidden && tip.dataset.index===String(i)) return;
+    const point=weeks[i];
+    tip.dataset.index=i;
+    tip.replaceChildren(el('strong','Week '+point.week+' · '+unit));
+    point.rows.forEach((row,j)=>{
+      const s=lines[j],line=el('div');
+      line.append(el('span',short(s)+(row?' · '+row.date:'')),el('b',label(row,s)));
+      tip.append(line);
+    });
+    tip.hidden=false;
+    tip.style.left=Math.max(0,Math.min(width-tip.offsetWidth,
+      x(i)<width/2?x(i)+12:x(i)-12-tip.offsetWidth))+'px';
+    guide.setAttribute('x1',x(i));
+    guide.setAttribute('x2',x(i));
+    guide.setAttribute('visibility','visible');
+  };
+  graph.onpointerleave=hideTip;
+  graph.onpointercancel=hideTip;
+  const note=el('small',lines[0].through?
+    'Select a week on the chart or use the slider. Highs cover weeks 35 through '+lines[0].through+'.':
+    'Select a week on the chart or use the slider. Seasons run from week 35 to 34. Gaps indicate unavailable data.');
+  box.append(legend,canvas,slider,controls,note,details,tableLink);
+  const observer=new ResizeObserver(()=>{hideTip();draw();});
   observer.observe(graph);
   select(index,false);
   return {box,disconnect:()=>observer.disconnect(),get selected(){return weeks[index].week;},inspect(week,scroll=true){
-    const i=weeks.findIndex(w=>w.week===week);
-    if(i<0) return;
+    const i=position(week);
+    if (i<0) return;
     select(i);
     if (!scroll) return;
     slider.focus({preventScroll:true});

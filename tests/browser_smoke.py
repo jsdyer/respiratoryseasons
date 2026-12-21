@@ -12,6 +12,9 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from build import build
+from weekly_browser import check_weekly
+from regions_browser import check_regions
+from evidence_browser import check_evidence
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -63,8 +66,10 @@ def main():
                     assert (season.input_value(), compare.input_value()) == pair
                     page.get_by_label("Area",exact=True).select_option("Nova Scotia")
                     page.get_by_label("Virus",exact=True).select_option("rsv")
+                    assert "RSV positive tests in Nova Scotia" in page.locator("#results").inner_text()
+                    page.click('.units [data-metric="percent"]')
                     assert "RSV test positivity in Nova Scotia" in page.locator("#results").inner_text()
-                    page.locator("summary").click()
+                    page.locator(".week-table summary").click()
                     assert page.locator(".week-table tbody tr").count() >= 52
                     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                     page.screenshot(path=str(screenshots / f"{label}.png"))
@@ -182,7 +187,18 @@ def main():
                     page.select_option('select[name=virus]','flu')
                     assert page.locator('.hospital-cards b').count()==3
                     page.close()
+                for check in (check_weekly,check_regions,check_evidence):
+                    page=browser.new_page(viewport={'width':1280,'height':860})
+                    page.on('pageerror',lambda e:errors.append(str(e)))
+                    check(page,base)
+                    page.close()
+                    print(check.__name__, 'passed')
                 js_off = browser.new_page(java_script_enabled=False)
+                js_off.goto(base)
+                assert js_off.locator('.signal .total').count()==3
+                js_off.locator('.signal[data-virus=rsv]').click()
+                assert 'canada-rsv-peaks' in js_off.url
+                assert 'RSV' in js_off.locator('#result-heading').inner_text()
                 js_off.goto(base + "results/nova-scotia-rsv-peaks/")
                 assert "detections / " in js_off.locator(".cards").inner_text()
                 assert not errors, errors

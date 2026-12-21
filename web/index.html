@@ -2,38 +2,53 @@
 <html lang="en-CA">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#052f46">
   <meta name="description" content="{{DESCRIPTION}}">
   <title>{{SEARCH_TITLE}} · CoolCode</title>
-  <link rel="stylesheet" href="{{ASSET_PREFIX}}style.css?v=5">
+  <link rel="icon" href="{{ASSET_PREFIX}}signal.svg">
+  <link rel="preload" as="image" href="{{ASSET_PREFIX}}skyline.webp">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ASSET_PREFIX}}fonts/jakarta.woff2">
+  <link rel="stylesheet" href="{{ASSET_PREFIX}}style.css?v=6">
   {{INTERACTIVE}}{{VISIT_COUNTER}}
 </head>
-<body data-tool-id="{{TOOL_ID}}">
-  <a class="skip" href="#main">Skip to comparison</a>
-  <header>
-    <a href="https://coolcode.ca/">CoolCode.ca</a>
+<body data-tool-id="{{TOOL_ID}}" data-tool="{{TOOL_ID}}" data-page="{{KIND}}" data-no-coolcode-discovery>
+  <a class="skip" href="#main">Skip to results</a>
+  <header><div class="shell">
+    <a class="home" href="https://coolcode.ca/">CoolCode.ca</a>
     <nav aria-label="Respiratory laboratory reports">
-      <a href="{{ASSET_PREFIX}}">Respiratory Seasons</a>
-      <a href="{{ASSET_PREFIX}}results/peak-calendar/">Peak calendar</a>
+      <a class="brand" href="{{ASSET_PREFIX}}"><img src="{{ASSET_PREFIX}}signal.svg" alt="" height="30" width="30">Respiratory Seasons</a>
+      <a href="{{ASSET_PREFIX}}" class="now">Weekly report</a>
       <a href="{{ASSET_PREFIX}}results/">Areas</a>
+      <a href="{{ASSET_PREFIX}}results/peak-calendar/">Peak calendar</a>
       <a href="#sources">Sources</a>
     </nav>
-  </header>
-  <main id="main">
+  </div></header>
+  <main class="shell" id="main">
     <div class="mast">
-      <p class="edition">Canadian laboratory surveillance</p>
-      <h1><span aria-hidden="true"></span>{{TITLE}}</h1>
-      <p class="intro">{{DESCRIPTION}}</p>
+      <p class="edition"><svg viewBox="0 0 38 18" width="38" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 11H9L14 3L20 16L26 7L29 11H36"/></svg>Canada · Weekly surveillance</p>
+      <h1>{{TITLE}}</h1>
+      <p class="intro">{{INTRO}}</p>
     </div>
-    <div class="notes">{{COMMITMENTS}}</div>
     {{CONTROLS}}
     {{RESULT}}
     {{PAGES}}
-    <section class="sources" id="sources"><h2>About these numbers</h2>
-    <p>The peak calendar covers completed seasons. A newer season may also appear in the interactive chart. Its highest week can change. CoolCode checks weekly. PHAC can revise recent weeks. They cannot tell you the share of residents who were infected or the current level of illness. COVID-19 refers to tests for SARS-CoV-2. FluWatch+ still reports these laboratory results. Each percentage is the number of specimens that tested positive divided by the specimens tested for that virus. A person can contribute more than one specimen. Testing practices, participating laboratories and reporting coverage can change between seasons and across jurisdictions.</p>
-    <p>The highest percentage is taken over weeks with a reported detection count and at least one test. A missing count or a zero denominator leaves a gap. Surveillance seasons run from week 35 through week 34. Some years include a week 53.</p>
-    <p>Source data from the Public Health Agency of Canada, FluWatch+ laboratory surveillance. <a href="https://health-infobase.canada.ca/respiratory-virus-surveillance/explore.html">Explore PHAC’s surveillance data</a> · <a href="https://health-infobase.canada.ca/respiratory-virus-surveillance/covid-19.html">PHAC COVID-19 surveillance</a> · <a href="https://health-infobase.canada.ca/respiratory-virus-surveillance/archive/">Weekly report archive</a> · <a href="https://open.canada.ca/data/en/dataset/5469834f-a096-4cca-a2fd-a121cf905804">Dataset and licence</a>.</p>
-    <p>{{RELEASES}}</p></section>
-    <nav aria-label="Related CoolCode tools"><a href="https://coolcode.ca/waitatlas/">Explore Canadian health care wait times</a> · <a href="https://coolcode.ca/dincompare/">Look up Canadian drug products</a></nav>
+    <section class="sources" id="sources">
+      <p class="kicker">Sources &amp; methods</p><h2>What the numbers mean</h2>
+      <div class="definitions"><div><h3>Positive tests</h3>
+      <p>Laboratories report specimens that tested positive for each virus. COVID-19 means SARS-CoV-2 detections. A person can provide several specimens. Many infections never appear in these counts.</p></div>
+      <div><h3>Percent positive</h3><p>Divide positive specimens by specimens tested for that virus, then multiply by 100. Testing practices and participating labs vary by area and time. This percentage cannot tell us how many residents were ill.</p></div>
+      <div><h3>Weeks and peaks</h3><p>Seasons run from week 35 through week 34, sometimes including week 53. The highest count and highest percentage can fall in different weeks. A gap means missing data or no tests. A reported zero with tests is a real result.</p></div></div>
+      <p>CoolCode checks the Public Health Agency of Canada (PHAC) files weekly. Recent figures can change as laboratories submit reports. The peak calendar covers completed seasons. The hospital comparison uses a separate national reporting system.</p>
+      <p class="source-links"><a href="https://health-infobase.canada.ca/respiratory-virus-surveillance/explore.html">PHAC FluWatch+ data</a>
+      <a href="https://health-infobase.canada.ca/respiratory-virus-surveillance/covid-19.html#laboratory">COVID-19 surveillance</a>
+      <a href="https://health-infobase.canada.ca/respiratory-virus-surveillance/about.html#interpretation">Reporting limits</a>
+      <a href="https://health-infobase.canada.ca/src/data/respiratory-virus-detections/download/Data_Dictionary.xlsx">Data dictionary (XLSX)</a>
+      <a href="https://health-infobase.canada.ca/respiratory-virus-surveillance/archive/">Weekly archive</a>
+      <a href="https://open.canada.ca/data/en/dataset/5469834f-a096-4cca-a2fd-a121cf905804">Dataset and licence</a></p>
+      <p class="releases">{{RELEASES}}</p>
+    </section>
+    <nav class="related" aria-label="Related CoolCode tools"><strong>More from CoolCode</strong><a href="https://coolcode.ca/waitatlas/">Health care wait times ↗</a><a href="https://coolcode.ca/dincompare/">Canadian drug products ↗</a></nav>
+    <div class="notes">{{COMMITMENTS}}</div>
   </main>
-  <footer><span>Part of <a href="https://coolcode.ca/">the CoolCode collection</a></span> <a href="{{SOURCE_URL}}">Source &amp; instructions</a> {{ISSUE_LINK}}</footer>
+  <footer class="shell"><a href="https://coolcode.ca/">CoolCode.ca</a><a href="{{SOURCE_URL}}">Source &amp; instructions</a> {{ISSUE_LINK}}</footer>
 </body></html>

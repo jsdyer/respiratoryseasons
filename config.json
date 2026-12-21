@@ -23,7 +23,15 @@
   "first_end_year": 2025,
   "default": {
     "area": "Canada",
-    "virus": "flu"
+    "virus": "sarscov2",
+    "metric": "positive"
+  },
+  "summary_weeks": 8,
+  "report_notice": {
+    "start": "2026-12-18",
+    "end": "2027-01-08",
+    "message": "PHAC scheduled a short update for Dec 30 and its next full report for Jan 8. Lab files may update separately.",
+    "url": "https://health-infobase.canada.ca/respiratory-virus-surveillance/covid-19.html"
   },
   "pages": [
     [
