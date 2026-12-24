@@ -193,6 +193,24 @@ def main():
                     check(page,base)
                     page.close()
                     print(check.__name__, 'passed')
+                page=browser.new_page(viewport={'width':1280,'height':940})
+                page.on('pageerror',lambda e:errors.append(str(e)))
+                page.goto(base+'measles/#first=2026-2026-12-24T07:34:39Z&second=2025-2026-12-24T07:34:39Z')
+                page.locator('#app').wait_for()
+                assert page.locator('#stats strong').all_inner_texts()[:2]==['1,130','5,361']
+                assert '1,132' in page.inner_text('#visitors')
+                page.screenshot(path=screenshots/'measles-desktop.png')
+                page.select_option('#area','Manitoba')
+                assert page.locator('#stats strong').first.inner_text()=='680'
+                page.select_option('#start','20')
+                page.select_option('#end','25')
+                for width in [980,650,390,320]:
+                    page.set_viewport_size({'width':width,'height':900})
+                    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
+                page.screenshot(path=screenshots/'measles-mobile.png')
+                with page.expect_download() as dl:page.click('#save')
+                assert len(dl.value.path().read_text().splitlines())==13
+                page.close()
                 js_off = browser.new_page(java_script_enabled=False)
                 js_off.goto(base)
                 assert js_off.locator('.signal .total').count()==3

@@ -240,6 +240,21 @@ def build(root=ROOT):
         html = re.sub(r"\{\{([A-Z_]+)\}\}", lambda m:directory_values[m[1]], template)
         directory.write_text(add_search_metadata(html,dict(tool,title=directory_title,url=tool["url"]+"results/"),category="ReferenceApplication"))
         routes.append(("results/", None, None, False))
+        measles_page = stage / 'measles/index.html'
+        measles = json.loads((stage / 'data/measles.json').read_text())
+        current = max(measles['editions'],key=lambda r:(r['end'],r['captured']))
+        counts = current['annual'][str(current['year'])]
+        summary = (f"PHAC recorded {counts['confirmed']:,} confirmed cases and {counts['probable']:,} probable cases "
+                   f"in {current['year']} through week {current['weeks']} ending {current['end']}.")
+        content = measles_page.read_text().replace('<!-- national totals -->', escape(summary))
+        measles_page.write_text(add_search_metadata(content,dict(tool,title='Measles cases in Canada',
+            description='Compare weekly rash-onset counts in Canada and explore national confirmed and probable cases.',
+            url=tool['url']+'measles/'),category='ReferenceApplication',
+            datasets=[{'@type':'Dataset','@id':'https://coolcode.ca/respiratoryseasons/measles/#source',
+                       'name':'Measles and rubella weekly monitoring reports',
+                       'creator':{'@type':'Organization','name':'Public Health Agency of Canada'},
+                       'isBasedOn':'https://health-infobase.canada.ca/measles-rubella/'}]))
+        routes.append(('measles/',None,None,False))
         locations = [f'<url><loc>https://coolcode.ca{tool["url"]}{p}</loc></url>' for p, _, _, _ in routes]
         (stage / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+'\n'.join(locations)+'\n</urlset>\n')
         (stage / ".nojekyll").touch()

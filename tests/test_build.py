@@ -27,7 +27,7 @@ class BuildTests(unittest.TestCase):
             build(root)
             xml = ET.parse(root / "dist/sitemap.xml")
             pages = [n.text for n in xml.findall("./{*}url/{*}loc")]
-            self.assertEqual(len(pages), len(config["pages"]) + 3)
+            self.assertEqual(len(pages), len(config["pages"]) + 4)
             self.assertIn("https://coolcode.ca/respiratoryseasons/results/peak-calendar/",pages)
             calendar = (root / "dist/results/peak-calendar/index.html").read_text()
             self.assertIn('id="s2025-26"',calendar)
@@ -38,7 +38,11 @@ class BuildTests(unittest.TestCase):
                 relative = url.removeprefix("https://coolcode.ca/respiratoryseasons/")
                 html = (root / "dist" / relative / "index.html").read_text()
                 self.assertIn(f'rel="canonical" href="{url}"', html)
-                self.assertIn("detections / ", html)
+                if relative=="measles/":
+                    self.assertIn("confirmed cases", html)
+                    self.assertNotIn("detections / ",html)
+                else:
+                    self.assertIn("detections / ", html)
                 self.assertNotIn("{{", html)
             html = (root / "dist/results/alberta-rsv-extra/index.html").read_text()
             self.assertIn("When did RSV peak in Alberta?", html)

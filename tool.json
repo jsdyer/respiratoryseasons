@@ -1,7 +1,7 @@
 {
   "id": "respiratoryseasons",
   "title": "Respiratory Seasons",
-  "description": "Compare flu, RSV and COVID-19 lab trends across Canada. Match each week with PHAC hospital reports or explore peaks in earlier seasons.",
+  "description": "Compare flu, RSV and COVID-19 lab trends across Canada. Explore a separate history of measles cases by week of rash onset.",
   "category": "explorers",
   "tags": [
     "health",
@@ -17,7 +17,10 @@
     "coronavirus",
     "SARS-CoV-2",
     "hospital surveillance",
-    "CNISP"
+    "CNISP",
+    "measles",
+    "rash onset",
+    "epidemiological week"
   ],
   "icon": "activity",
   "url": "/respiratoryseasons/",
@@ -26,7 +29,7 @@
   "access": "browser",
   "data_info": {
     "mode": "snapshot",
-    "detail": "PHAC FluWatch+ laboratory reports by province and territory. Completed seasons use archived releases. A separately dated snapshot shows newer weeks when available. National hospital rates come from PHAC’s separately dated CNISP reports.",
+    "detail": "PHAC FluWatch+ laboratory reports by province and territory. Completed seasons use archived releases. A separately dated snapshot shows newer weeks when available. National hospital rates come from PHAC’s separately dated CNISP reports. Measles counts come from PHAC’s separate weekly case reports.",
     "cadence": "Weekly",
     "probes": [
       {
@@ -41,6 +44,13 @@
           ],
           "unit": "completed-season weeks"
         }
+      },
+      {
+        "label": "PHAC measles reports checked",
+        "url": "https://coolcode.ca/respiratoryseasons/data/measles.json",
+        "path": [
+          "checked_at"
+        ]
       }
     ]
   },
@@ -60,6 +70,10 @@
     {
       "path": "results/canada-covid-19-peaks/",
       "title": "Is Canada still measuring COVID-19? See the tests and weekly peaks"
+    },
+    {
+      "path": "measles/",
+      "title": "Compare measles cases by week of rash onset"
     }
   ]
 }

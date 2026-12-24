@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Measles cases in Canada by week of rash onset · Respiratory Seasons</title>
+<meta name="description" content="Compare weekly rash-onset counts in Canada and explore national confirmed and probable cases.">
+<link rel="icon" href="../signal.svg"><link rel="stylesheet" href="../style.css?v=6"><link rel="stylesheet" href="./measles.css">
+<script type="module" src="./app.mjs"></script><script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script>
+</head>
+<body data-tool-id="respiratoryseasons" data-tool="respiratoryseasons" data-page="measles" data-no-coolcode-discovery>
+<header><div class="shell"><a class="home" href="https://coolcode.ca/">CoolCode.ca</a>
+<nav><a class="brand" href="../">← Respiratory Seasons</a><a href="#annual">National history</a><a href="#source">Sources</a></nav></div></header>
+<main class="shell">
+<section class="opening"><div><h1>Measles cases in Canada</h1>
+<p>Compare the same weeks of rash onset across two reports. Explore provincial and territorial totals or check a revision.</p>
+<p data-coolcode-commitments><small>No CoolCode account · No ads · <a href="/about/#our-commitments">How CoolCode works</a></small></p></div>
+<aside><b>19 October 2026</b><p>PHAC <a href="https://www.canada.ca/en/public-health/news/2026/10/multi-jurisdictional-measles-outbreak-is-over.html">announced the end</a> of the outbreak that began in October 2024. Other cases can still occur. These charts include cases outside that outbreak.</p></aside></section>
+<p id="loading" role="status">Loading archived editions…</p>
+<noscript><p><!-- national totals --></p><p>Enable JavaScript to compare reports or use the PHAC links below.</p></noscript>
+<div id="app" hidden>
+<div class="inputs">
+<label>Area<select id="area"></select></label><label>Report and PHAC update<select id="first"></select></label>
+<label>Compare with<select id="second"></select></label>
+<label>From week<select id="start"></select></label><label>To week<select id="end"></select></label>
+</div>
+<section class="curve">
+<div class="top"><h2 id="title"></h2><button id="latest">All shared weeks</button></div>
+<div id="stats" role="status"></div>
+<div id="plot"></div>
+<p id="focus"></p>
+<div class="scrub"><button id="prev" aria-label="One week earlier">−</button><input type="range" id="inspect" aria-label="Inspect week"><button id="next" aria-label="One week later">+</button></div>
+<div class="top"><p class="legend">Cases by epidemiological week · confirmed and probable combined. Choose a week for dates and counts.</p><div><button id="link">Copy link</button> <button id="save">Save CSV ↓</button></div></div>
+</section>
+<p id="coverage"></p>
+<div class="grid"><section><h2>All provinces and territories</h2><p id="across"></p><div id="areas"></div></section>
+<section id="annual"><h2>National case history</h2><p id="note"></p>
+<div id="totals"></div><p id="visitors"></p>
+<table><thead><tr><th>Year</th><th>Confirmed</th><th>Probable</th></tr></thead><tbody id="annualRows"></tbody></table>
+<p>Some jurisdictions began reporting probable cases nationally in 2025. Reporting remains discretionary. A dash means PHAC did not supply that figure.</p>
+</section></div>
+</div>
+<section id="source"><h2>Reading the PHAC reports</h2>
+<p>Weeks run Sunday through Saturday. PHAC groups cases by rash onset. When rash onset is unknown or absent, it uses the earliest available date among symptom onset, specimen collection, investigation and reporting dates. Week numbers can place late December or early January in a neighbouring surveillance year.</p>
+<p>The weekly table combines confirmed and probable cases and assigns them to provinces or territories. The annual table separates the two classifications nationally and can include international visitors missing from weekly counts. Comparing two editions of one year shows updates to previously reported weeks. Recent figures can change. Only weeks reached in both editions enter the comparison. Counts do not adjust for population size or estimate individual risk.</p>
+<p><a href="https://health-infobase.canada.ca/measles-rubella/">Current weekly report</a> · <a href="https://health-infobase.canada.ca/measles-rubella/archive/2025/">PHAC 2025 archive</a> · <a href="https://health-infobase.canada.ca/measles-rubella/past-reports.html">Past reports</a> · <a href="../data/measles.json">Saved editions and source hashes</a></p>
+<p id="checked"></p>
+<p>Data adapted from the Public Health Agency of Canada. This independent comparison runs locally. Your choices stay in the link fragment. The CSV includes weekly counts from the selected reports.</p>
+</section>
+</main>
+<footer class="shell"><a href="../">Flu, COVID-19 and RSV laboratory reports</a><a href="https://github.com/jsdyer/respiratoryseasons">Code</a><a href="https://coolcode.ca/report/?tool=respiratoryseasons">Report an issue</a></footer>
+</body></html>
