@@ -30,6 +30,11 @@ class CalendarTests(unittest.TestCase):
         self.assertIn('0 detections / 12 tests', output)
         self.assertIn('No usable weeks', output)
         self.assertNotIn('data-example=', output)
+        self.assertIn('No single pair of peaks', output)
+        sample['seasons'][0]['values']['A & B'].update(flu=[[2, 3]], rsv=[[2, 6]])
+        self.assertIn('Both peaked in the same week', calendar(sample, weeks_for, percentage))
+        sample['seasons'][0]['values']['A & B']['flu'] = [[0, 9]]
+        self.assertIn('No single pair of peaks', calendar(sample, weeks_for, percentage))
 
     def test_both_canadian_covid_weeks_and_sources(self):
         data = json.loads((ROOT/'web/data/index.json').read_text())

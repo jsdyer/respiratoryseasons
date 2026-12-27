@@ -85,10 +85,52 @@ def area_row(data, season, area, selected, metric, ticks, grid):
             f'<div class="dates">{"".join(dates)}</div></div>')
 
 
+def peak_pair(season, area, selected, metric, visible):
+    """Use the exact same unrounded peaks as the full timeline."""
+    label = escape(season['label'])
+    measure = 'percent positive' if metric == 'percent' else 'positive tests'
+    heading = (f'<article data-pair="{label}" data-region="{escape(area)}" data-measure="{metric}"'
+               + ('' if visible else ' hidden') + '>'
+               + f'<strong>{escape(area)} · {label} · {measure}</strong>')
+    points = []
+    for virus, name in [('flu', 'Flu'), ('rsv', 'RSV')]:
+        results = selected[virus][metric]
+        if len(results) != 1 or not results[0][3][0]:
+            return (heading + '<h2>No single pair of peaks</h2>'
+                    + f'<a href="#s{label}">Check tied, missing or zero results in the calendar ↓</a></article>')
+        _, week, day, (pos, tests), fraction = results[0]
+        href = weekly_chart(season, area, virus, week, metric)
+        rate = f'{float(fraction*100):.2f}%'
+        value = rate if metric == 'percent' else f'{pos:,} positive'
+        detail = f'{pos:,} of {tests:,} tests' if metric == 'percent' else f'{rate} of {tests:,} tests'
+        card = (f'<a class="pair-{virus}" href="{href}"><b>{name} · {value}</b>'
+                f'<time datetime="{day}">{short_date(day)}, {day[:4]} ↗</time><small>{detail}</small></a>')
+        points.append((date.fromisoformat(day), name, card))
+    early, late = sorted(points)
+    gap = (late[0] - early[0]).days // 7
+    second = 'flu' if late[1] == 'Flu' else 'RSV'
+    text = (f'{early[1]} peaked {gap} week{"s" if gap != 1 else ""} before {second}'
+            if gap else 'Both peaked in the same week')
+    # One dot per intervening week. A shared peak gets no connector.
+    dots = '<i></i>' * (gap - 1)
+    line = f'<span class="interval" aria-hidden="true">{dots}</span>' if gap else ''
+    return (heading + f'<h2>{text}</h2><div class="pair-dates">{early[2]}{line}{late[2]}</div>'
+            + '<small>Week ending · Select a date for the weekly chart.</small></article>')
+
+
 def calendar(data, weeks_for, percentage):
     jumps = ''.join(f'<a href="#s{escape(s["label"])}">{escape(s["label"])}</a>' for s in data['seasons'])
     options = ''.join(f'<option>{escape(a)}</option>' for a in data['areas'])
+    pairs = []
+    seasons = ''.join(f'<button type="button" data-season-choice="{escape(s["label"])}"'
+                      f' aria-pressed="{str(i == 0).lower()}">{escape(s["label"])}</button>'
+                      for i, s in enumerate(data['seasons']))
     parts = [f'''<div id="peak-calendar">
+<div class="peak-pair">
+<div id="cal-seasons" role="group" aria-label="Compare flu and RSV peaks by season" hidden>
+<b>Change season</b>{seasons}</div>
+<div id="cal-comparison" aria-live="polite" aria-atomic="true">{{PAIRS}}</div>
+</div>
 <div class="cal-tools">
 <div id="cal-switch" role="group" aria-label="Find the highest week by" hidden>
 <button type="button" aria-pressed="true" data-peak="percent">Percent positive</button>
@@ -114,6 +156,8 @@ def calendar(data, weeks_for, percentage):
                 selected[virus] = {m: peaks(observations, percentage, m) for m in rows}
             examples.append(covid_example(season, area, selected['sarscov2']))
             for metric in rows:
+                show = season is data['seasons'][0] and area == 'Canada' and metric == 'percent'
+                pairs.append(peak_pair(season, area, selected, metric, show))
                 rows[metric].append(area_row(data, season, area, selected, metric, ticks, grid))
         source = escape(season['source'])
         parts.append(f'''<section class="calendar" id="s{label}" aria-labelledby="cal-{label}">
@@ -129,4 +173,4 @@ def calendar(data, weeks_for, percentage):
 Use <code>pos_flu</code>, <code>pos_rsv</code> or <code>pos_sarscov2</code> for the count.
 Divide by the corresponding <code>test_</code> field and multiply by 100 for the percentage.
 Peaks use unrounded percentages. Testing and laboratory participation vary across regions.</p></div>''')
-    return ''.join(parts)
+    return ''.join(parts).replace('{PAIRS}', ''.join(pairs))

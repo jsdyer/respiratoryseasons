@@ -146,3 +146,45 @@
   #peak-calendar .cal-tools, #peak-calendar .cal-note a {display:none}
   #peak-calendar .cal-track, #peak-calendar .dates {print-color-adjust:exact}
 }
+
+/* Place the two reporting weeks beside the season switch, even at phone width. */
+body[data-page=calendar] .mast{min-height:0;padding-block:1rem}
+body[data-page=calendar] .mast h1{margin:.3rem 0;font-size:clamp(1.45rem,3vw,2.4rem);text-wrap:balance}
+.peak-pair{border:1px solid var(--cal-stroke);background:white;padding:clamp(.75rem,2vw,1.4rem);border-radius:1rem;margin-bottom:1rem}
+#cal-seasons{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;font-size:.92rem}
+#cal-seasons button{font:inherit;font-weight:700;background:white;border:1px solid #8ba9b8;color:#064670;min-height:44px;border-radius:.55rem;padding:.55rem .8rem;cursor:pointer}
+#cal-seasons button[aria-pressed=true]{background:#064762;border-color:#064762;color:white}
+#cal-seasons button:hover{box-shadow:0 0 0 2px #42cdbf}
+#cal-comparison article>strong,#cal-comparison article>small{display:block;font-size:.86rem;color:var(--cal-muted)}
+#peak-calendar #cal-comparison h2{font-size:clamp(1.28rem,2.7vw,2rem);margin:.32rem 0 .7rem;line-height:1.18;text-wrap:balance}
+.pair-dates{display:flex;align-items:center;margin-bottom:.45rem;gap:.4rem;font-variant-numeric:tabular-nums}
+.pair-dates a{background:#fff4e6;color:#753707;flex:1;padding:.7rem;border-radius:.65rem;display:grid;text-decoration:none;min-width:0}
+.pair-dates .pair-rsv{color:#00504b;background:#def6f0}
+.pair-dates time{text-decoration:underline;text-underline-offset:.17em;font-weight:700}
+.pair-dates a:hover time{text-decoration-thickness:2px}
+.pair-dates .interval{display:flex;align-items:center;justify-content:space-evenly;background:linear-gradient(#657d89,#657d89) center/100% 2px no-repeat;width:30%;height:1rem;overflow:hidden}
+.interval i{background:#365c6f;width:.55rem;height:.55rem;border-radius:50%}
+@media(min-width:860px){
+ #cal-seasons{float:right;margin-left:1rem}
+ #cal-seasons b{margin-right:.25rem}
+ .pair-dates{clear:both}
+}
+@media(max-width:859px){
+ #cal-seasons{margin-bottom:.65rem}
+ #cal-seasons b{margin-right:auto}
+}
+@media(max-width:550px){
+ body[data-page=calendar] .mast{padding:.75rem 1rem}
+ #peak-calendar{margin-top:.65rem}
+ #cal-seasons{font-size:.82rem}
+ #cal-seasons button{padding:.45rem .58rem}
+ .pair-dates{font-size:.88rem}
+ .pair-dates a{padding:.65rem .48rem}
+ .pair-dates .interval{display:none}
+ #cal-comparison article>strong,#cal-comparison article>small{font-size:.78rem}
+}
+@media(max-width:365px){
+ #cal-seasons b{display:none}
+ #cal-seasons button{flex:1}
+ .pair-dates{font-size:.78rem}
+}

@@ -183,7 +183,7 @@ def build(root=ROOT):
             description = "See weekly counts of positive COVID-19, flu and RSV tests across Canada, provinces and territories. Compare positivity, specimen totals and previous seasons using PHAC data." if home else f'Compare {data["viruses"][virus]} laboratory test positivity in {area} for {initial[0]["label"]} and {initial[1]["label"]}. Inspect weekly counts and peak dates. An ongoing season is provisional.'
             presets = directory_links(prefix,data['areas'] if home else [area])
             examples = [dict(mode="virus",area="Canada",virus="flu",otherVirus="rsv",season=s["label"]) for s in seasons]
-            starts = f'<nav class="starts" aria-label="Try a comparison"><a href="{prefix}results/peak-calendar/">Peak dates across Canada →</a>'
+            starts = f'<nav class="starts" aria-label="Try a comparison"><a href="{prefix}results/peak-calendar/">Which peaked first, flu or RSV? →</a>'
             if "British Columbia" in data["areas"] and "2026-27" in data.get("revisions", {}):
                 link = urlencode({"area":"British Columbia", "virus":"flu", "season":"2026-27", "compare":"2025-26",
                                   "week":45, "from":"2026-12-06T19:51:27Z", "to":"2026-12-13T02:21:14Z"})
@@ -217,9 +217,9 @@ def build(root=ROOT):
         calendar_description = ("Compare peak weeks by positive test count or percentage. A high percentage can reflect very few tests. "
                                 "Choose a date to check the underlying counts.")
         calendar_path = "results/peak-calendar/"
-        calendar_values = dict(additions, TITLE=calendar_title, SEARCH_TITLE=calendar_title,
-                               DESCRIPTION=calendar_description, INTRO=calendar_description, KIND='calendar', ASSET_PREFIX="../../",
-                               INTERACTIVE='<link rel="stylesheet" href="../../calendar.css?v=1"><script type="module" src="../../calendar.mjs?v=1"></script>',
+        calendar_values = dict(additions, TITLE="Which peaked first, flu or RSV?", SEARCH_TITLE=calendar_title,
+                               DESCRIPTION=calendar_description, INTRO="Compare Canadian lab results by season, area and test measure.", KIND='calendar', ASSET_PREFIX="../../",
+                               INTERACTIVE='<link rel="stylesheet" href="../../calendar.css?v=2"><script type="module" src="../../calendar.mjs?v=2"></script>',
                                RESULT=calendar(data, weeks_for, percentage), CONTROLS="",
                                PAGES='<a href="../">Browse season summaries</a>',
                                RELEASES=additions["RELEASES"].replace('href="./data/', 'href="../../data/'))

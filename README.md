@@ -3,11 +3,13 @@
 [Compare Canadian influenza, RSV and COVID-19 seasons](https://coolcode.ca/respiratoryseasons/). The front page opens on Canada’s positive COVID-19 tests for the newest two surveillance seasons, including the provisional season when available. Change the area, virus or season to see reported counts, the denominator and the week ending date. The [peak calendar](https://coolcode.ca/respiratoryseasons/results/peak-calendar/) shows all three viruses across Canada. It and the provincial, territorial and national reports work without JavaScript.
 
 <!-- coolcode:guide -->
+Open the peak calendar. In Canada, flu test positivity peaked seven weeks before RSV in 2025–26. Select 2024–25 and RSV peaked eight weeks earlier than flu. Switch to positive tests to see how the gap changes. Select either date for the weekly curves, or choose a province or territory.
+
 Choose Canada and a week. Compare positive tests with hospital patients per 1,000 admissions. Open Recent weeks to see each source’s reporting dates.
 
 Select a chart week and see influenza, RSV and COVID-19 together. Show all regions to compare the same week nationwide. Each rate opens both regional trends on that week, with test counts and the change in percentage points.
 
-Open COVID-19 to compare the latest reported week with one week earlier, four weeks earlier and the same surveillance week last season. The chart starts on the latest provisional week. Changing Season selects the preceding season when available. Use Compare with to choose a different year. Under Time shown, limit both curves and their highs to the weeks reached this season. Try flu versus RSV in Canada. RSV test positivity peaked first in 2024–25 and influenza peaked first in 2025–26. Select a peak or move the week slider to see the tests behind each percentage. Open the peak calendar to compare provinces and territories. Changes in testing and laboratory participation affect comparisons.
+Open COVID-19 to compare the latest reported week with one week earlier, four weeks earlier and the same surveillance week last season. The chart starts on the latest provisional week. Changing Season selects the preceding season when available. Use Compare with to choose a different year. Under Time shown, limit both curves and their highs to the weeks reached this season. Changes in testing and laboratory participation affect comparisons.
 Open the BC influenza revision example. Compare the same week in two saved copies of the provisional figures. A revised week can have more detections and a lower percentage when the number of tests grows faster.
 On the separate measles page, compare the first 49 epidemiological weeks of 2025 and 2026. The weekly provincial and territorial total excludes two international visitors included in the 2026 national case history.
 <!-- /coolcode:guide -->
