@@ -1,4 +1,4 @@
-import {el} from './chart.mjs?v=6';
+import {el} from './chart.mjs?v=7';
 import {revisionWeeks,difference} from './revisions.mjs';
 
 const fmt = value => value == null ? 'Unavailable' : value.toLocaleString('en-CA');

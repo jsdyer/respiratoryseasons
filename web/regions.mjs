@@ -1,4 +1,4 @@
-import {el} from './chart.mjs?v=6';
+import {el} from './chart.mjs?v=7';
 import {weekSnapshot} from './model.mjs?v=3';
 
 const count = new Intl.NumberFormat('en-CA');

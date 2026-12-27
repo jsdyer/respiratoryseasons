@@ -200,8 +200,8 @@ def build(root=ROOT):
                          "TOOL_ID":tool["id"],"SOURCE_URL":tool["source"],"ASSET_PREFIX":prefix,
                          "KIND":'home' if home else 'report',
                          "INTRO":('Track positive tests for COVID-19, flu and RSV.' if home else 'Compare weekly counts and the share of tests that were positive.'),
-                         "INTERACTIVE":''.join(f'<link rel="stylesheet" href="{prefix}{css}.css?v=1">' for css in ('curve','evidence','regions'))+
-                                       f'<script type="module" src="{prefix}app.mjs?v=6"></script>',
+                         "INTERACTIVE":''.join(f'<link rel="stylesheet" href="{prefix}{css}.css?v={version}">' for css,version in (('curve',2),('evidence',1),('regions',1)))+
+                                       f'<script type="module" src="{prefix}app.mjs?v=7"></script>',
                          "VISIT_COUNTER":'<script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script>',
                          "COMMITMENTS":'<p data-coolcode-commitments><small>No CoolCode account · No ads · <a href="/about/#our-commitments">How CoolCode works</a></small></p>',
                          "ISSUE_LINK":'<a href="https://coolcode.ca/report/?tool=respiratoryseasons">Report an issue</a>',

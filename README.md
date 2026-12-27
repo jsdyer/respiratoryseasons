@@ -26,6 +26,8 @@ Edit web/measles/config.json to set the initial area, firstWeek or add an archiv
 
 ## Weekly positive tests and season totals
 
+Pick a week on the chart, then change the province or virus to compare the same surveillance week. The legend and hover readings pair the percentage with the number of positive specimens and the total tested. A **Provisional** label marks reported weeks from the rolling edition. If the new comparison has no such week, the address follows the week selected by the chart. For example, week 53 of 2025–26 has no counterpart in 2024–25.
+
 [See weekly COVID-19 detections in Canada](https://coolcode.ca/respiratoryseasons/?area=Canada&virus=sarscov2&metric=positive#trend). The opening cards use the last published week in the latest saved laboratory edition. Choose a location to update all three. Each card opens the series of positive tests. The small charts use independent scales and end on the same reporting week. The change compares the preceding Saturday. A missing observation leaves a gap.
 
 Switch **Positive tests** and **% positive** to change the chart, regional readings, comparisons and high points without changing the selected week. The calendar also offers both measures. In [Canada’s 2025–26 COVID-19 report](https://coolcode.ca/respiratoryseasons/results/peak-calendar/?metric=positive&area=Canada#s2025-26), the largest count was 3,127 of 60,025 tests on January 3, 2026. The highest percentage was 3,076 of 29,372 (10.47%) on September 27, 2025. Open either date for the chart and PHAC file.

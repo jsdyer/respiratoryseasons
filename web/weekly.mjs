@@ -1,6 +1,6 @@
 import {weekly,segments} from './model.mjs?v=3';
 import {metricValue} from './metrics.mjs';
-import {el} from './chart.mjs?v=6';
+import {el} from './chart.mjs?v=7';
 
 const number=n=>n?.toLocaleString('en-CA')??'—';
 const counts=r=>metricValue(r,'positive');

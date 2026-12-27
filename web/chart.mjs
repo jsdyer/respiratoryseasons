@@ -39,6 +39,18 @@ function unavailable(row,s) {
   return row.tests===0?'No tests':'Unavailable';
 }
 
+// Read both measures from the same specimen row. A missing denominator is
+// never zero, and a gap outside the current release has no publication status.
+function testContext(row,series,counts) {
+  const context=el('div',null,'test-context');
+  if (metricValue(row)!=null) {
+    context.append(counts?rate(row)+' of '+num(row.tests)+' tests':
+      num(row.positive)+' positive out of '+num(row.tests)+' tests');
+  }
+  if (series.edition.partial && row?.reported) context.append(el('span','Provisional','provisional'));
+  return context;
+}
+
 export function chart(series,mode,week,changed,metric='percent') {
   const counts=metric==='positive';
   const value=r=>metricValue(r,metric);
@@ -77,7 +89,7 @@ export function chart(series,mode,week,changed,metric='percent') {
     key.setAttribute('aria-hidden','true');
     name.prepend(key);
     const at=el('span',null,'selected-rate');
-    atWeek.push(at);
+    atWeek.push({at,group});
     group.append(name,at);
     const peaks=s.stats.peaks;
     if (peaks.length) {
@@ -193,21 +205,29 @@ export function chart(series,mode,week,changed,metric='percent') {
     slider.value=index;
     tableLink.href='#week-'+selected.week;
     heading.textContent='Week '+selected.week;
-    slider.setAttribute('aria-valuetext',heading.textContent+' · '+selected.rows.map((r,j)=>
-      short(lines[j])+' '+(r?.date||'')+' '+label(r,lines[j])).join(' / '));
+    const spoken=[];
     prev.disabled=index===0;
     next.disabled=index===weeks.length-1;
     details.replaceChildren();
     lines.forEach((s,j)=>{
       const r=selected.rows[j];
-      atWeek[j].textContent=heading.textContent+' · '+label(r,s);
+      const {at,group}=atWeek[j];
+      at.textContent=heading.textContent+' · '+label(r,s);
+      const context=testContext(r,s,counts);
+      group.querySelector('.test-context')?.remove();
+      if (context.childNodes.length) group.append(context);
+      const reading=value(r)==null?unavailable(r,s):
+        num(r.positive)+' positive out of '+num(r.tests)+' tests, '+rate(r);
+      spoken.push([s.label,r?.date,reading,s.edition.partial && r?.reported?'Provisional':''].filter(Boolean).join(', '));
       const record=el('div');
       record.append(seriesName(s));
       if (!r) record.append(el('p',unavailable(r,s)+'.'));
       else {
         const link=el('a',s.edition.partial?'PHAC rolling CSV (may change)':'PHAC CSV · '+s.edition.released);
         link.href=s.edition.source;
-        record.append(el('p','Week ending '+r.date),el('b',label(r,s)));
+        const date=el('p',heading.textContent+' ending '+r.date);
+        if (s.edition.partial && r.reported) date.append(el('span','Provisional','provisional'));
+        record.append(date,el('b',label(r,s)));
         if (value(r)!=null) {
           const explanation=counts?' positive out of '+num(r.tests)+' tests · '+rate(r):
             ' · '+num(r.positive)+' detections / '+num(r.tests)+' tests';
@@ -221,6 +241,7 @@ export function chart(series,mode,week,changed,metric='percent') {
       }
       details.append(record);
     });
+    slider.setAttribute('aria-valuetext',heading.textContent+' · '+spoken.join(' / '));
     draw();
     if (notify) changed(selected.week);
   }
@@ -237,11 +258,13 @@ export function chart(series,mode,week,changed,metric='percent') {
     if (!tip.hidden && tip.dataset.index===String(i)) return;
     const point=weeks[i];
     tip.dataset.index=i;
-    tip.replaceChildren(el('strong','Week '+point.week+' · '+unit));
+    tip.replaceChildren(el('strong','Week '+point.week+' · '+unit+(mode==='area'?'':' · '+lines[0].area)));
     point.rows.forEach((row,j)=>{
-      const s=lines[j],line=el('div');
+      const s=lines[j],line=el('div',null,'tip-reading');
       line.append(el('span',short(s)+(row?' · '+row.date:'')),el('b',label(row,s)));
       tip.append(line);
+      const context=testContext(row,s,counts);
+      if (context.childNodes.length) tip.append(context);
     });
     tip.hidden=false;
     tip.style.left=Math.max(0,Math.min(width-tip.offsetWidth,

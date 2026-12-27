@@ -3,7 +3,7 @@ import {setupBrief,utilities,totalsPanel} from './weekly.mjs';
 import {regionPanel} from './regions.mjs';
 import {hospitalPanel} from './hospital.mjs?v=2';
 import {comparisons, orderedWeeks, adjacentSeason, recentComparison, throughLatest} from './model.mjs?v=3';
-import {chart, el} from './chart.mjs?v=6';
+import {chart, el} from './chart.mjs?v=7';
 import {revisionPanel} from './revision-panel.mjs?v=2';
 
 const form = document.querySelector('#filters');
@@ -216,6 +216,7 @@ function render(data, week) {
   const partial=series.find(s=>s.edition.partial);
   status.textContent=(series.length===1?'Both selections are the same. Change one to add a second line. ':'')+
     (partial?'* Provisional through '+partial.rows.at(-1).date+'. PHAC may revise recent weeks.':'Completed seasons · PHAC laboratory reports');
+  return plot.selected;
 }
 function comparisonURL(week) {
   const url=new URL(location.href);
@@ -277,11 +278,14 @@ async function start() {
     if(!event.target.name)return;
     if(event.target===primary) pair();
     const updated=new URL(location.href);
-    for(const key of ['from','to','line','week']) updated.searchParams.delete(key);
+    // Keep a chosen week across comparisons. If the new calendar omits it,
+    // share the actual fallback week shown on the chart.
+    const requested=Number(updated.searchParams.get('week'))||null;
+    for(const key of ['from','to','line']) updated.searchParams.delete(key);
     if(updated.hash==='#revisions' || updated.hash==='#hospital' || updated.hash==='#regions')updated.hash='';
     history.replaceState(null,'',updated);
-    render(data);
-    save(null);
+    const selected=render(data,requested);
+    save(requested?selected:null);
   });
 }
 start().catch(()=>{

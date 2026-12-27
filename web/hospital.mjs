@@ -1,4 +1,4 @@
-import {el} from './chart.mjs?v=6';
+import {el} from './chart.mjs?v=7';
 
 const weekBefore = date => new Date(Date.parse(date)-7*86400000).toISOString().slice(0,10);
 const format = (x,unit='') => !Number.isFinite(x) ? 'Unavailable' :
